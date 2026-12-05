@@ -49,7 +49,7 @@ node scripts/card/test.mjs       # the fight-card projection and both card syncs
 node scripts/card/acbjj-sync.mjs # ACBJJ's card page -> data/acbjj23/card.json
 node scripts/card/smoothcomp-sync.mjs  # Smoothcomp's mat schedule -> data/acbjj23/schedule.json
 gh workflow run card-sync.yml    # loop that schedule sync on GitHub for ~5 hours (manual only)
-node scripts/card/record.mjs '7=Felipe Costa'  # record a winner read off Smoothcomp's bracket page (seq=name)
+node scripts/card/record.mjs '7=<winner name>'  # record a winner read off Smoothcomp's bracket page (seq=name)
 node scripts/sim/server.mjs      # run a simulated ADCC: tracker at http://localhost:8766/?sim, controls at /sim/
                                  #   --speed 20 --from SF --sync 300 --port 8766 --host 0.0.0.0 (phone on the same wifi)
 python3 -m http.server 8000      # serve locally; open http://localhost:8000 (file:// breaks fetch and fonts)
@@ -382,7 +382,7 @@ tabs and won't resize below ~360px; the agent forces a 390px layout width instea
 
 ## Infrastructure (`infra/`, Sept 21)
 
-Terraform for the AWS side, account `576982585955`, profile `personal_terraform`, `us-east-1`.
+Terraform for the AWS side, Lee's personal account, profile `personal_terraform`, `us-east-1`.
 `infra/bootstrap` made the state bucket `bjj-tournament-tracker-tfstate-6548a670` (versioned,
 encrypted, private; locking via S3 conditional writes, no DynamoDB) — run once, never again.
 `infra/` is one flat root with remote state in that bucket; today it holds the Route53 CNAME

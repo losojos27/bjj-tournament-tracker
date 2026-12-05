@@ -97,8 +97,8 @@ had reasoned through himself: it pushes the seed away from the bout number stack
 Following a country follows everyone from it.
 
 **Names copy, they don't link.** The proposal was bio links with a search fallback. Lee's
-objection was practical: his friend's full name is Cassio Felipe Souza Costa and sites pick two
-to four of those words at random. A tap copies the name instead. Finished bouts link to Flo's
+objection was practical: a friend's full name has four parts and sites pick two to four of
+them at random. A tap copies the name instead. Finished bouts link to Flo's
 video, which the data supports directly.
 
 **Tabs to the top.** Modern Safari puts its own bar at the bottom; a fixed bottom nav stacked
@@ -123,7 +123,7 @@ Five rounds ran between midnight and 08:00. Each found things a designer would n
 - Muted text on the follow tint measured 2.2:1 contrast on the one line that mattered.
 
 Two findings were overruled with reasons that the audit couldn't have known. The eliminated
-fighter's missing card: "I am going to show this to Felipe tomorrow and I don't want the first
+fighter's missing card: "I am going to show this to [a friend] tomorrow and I don't want the first
 thing for him to see is his elimination." The fix was a neutral "no scheduled matches" card, and
 the reason went into the project notes so no future audit reopens it. And the -66kg bracket
 showing a loser "coming back": that was faithful to Flo's data, so the fix was a label,

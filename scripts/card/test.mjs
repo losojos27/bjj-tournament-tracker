@@ -57,9 +57,9 @@ p = project(card, res, START + min(12));
 ok(st(p) === 'done,upcoming,upcoming,upcoming', 'G decided beats a leftover live marker');
 
 // H) follow matching: name, country, code
-ok(follows(['costa'], { name: 'Felipe Costa', country: 'Brazil', abb: 'BRA' }), 'H partial name');
+ok(follows(['costa'], { name: 'Ana Costa', country: 'Brazil', abb: 'BRA' }), 'H partial name');
 ok(follows(['Brazil'], { name: 'X Y', country: 'Brazil', abb: 'BRA' }) && follows(['usa'], { name: 'X', country: 'United States', abb: 'USA' }), 'H country or code');
-ok(!follows(['Costa Rica'], { name: 'Felipe Costa', country: 'Brazil', abb: 'BRA' }) && !follows([''], { name: 'A' }), 'H no false match');
+ok(!follows(['Costa Rica'], { name: 'Ana Costa', country: 'Brazil', abb: 'BRA' }) && !follows([''], { name: 'A' }), 'H no false match');
 
 // I) the sync's parser: the official page embeds the card as a JS array, billed from the main event down
 const html = `<script>(function () { var FIGHTS = [{"n":1,"cat":"Main Event Battle Match 100kg","a":{"name":"Rousimar Palhares","abb":"BRA","country":"Brazil","team":"T1","ig":"x","rec":"0-0"},"b":{"name":"Andre Galvao","abb":"BRA","country":"Brazil","team":"T2","rec":"1-0"}},

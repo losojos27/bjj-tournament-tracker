@@ -104,7 +104,7 @@
 import { project, follows } from '../scripts/card/engine.mjs';
 const CARD_URL='../data/acbjj23/card.json', RES_URL='../data/acbjj23/results.json', SCHED_URL='../data/acbjj23/schedule.json';
 const KEY='bjjTracker.acbjj23';
-const DEFAULT={ follow:['Felipe Costa'], v:1 };
+const DEFAULT={ follow:[], v:1 };
 
 let CARD=null, RES=null, SCHED=null, cardErr=null, resErr=null, schedErr=null, tab='next';
 const plan=()=>project(CARD,RES,Date.now(),SCHED);

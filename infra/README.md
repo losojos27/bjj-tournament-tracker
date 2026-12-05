@@ -1,6 +1,6 @@
 # infra
 
-Terraform for the tracker's AWS side, in account `576982585955` via the `personal_terraform` profile.
+Terraform for the tracker's AWS side, in Lee's personal AWS account via the `personal_terraform` profile.
 GitHub-side settings (the Pages custom domain, the repo `CNAME` file) are not managed here.
 
 ```
