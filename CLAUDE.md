@@ -271,7 +271,7 @@ looks like when it does.
   stayed empty and `schedule/matchlist` lists only bouts still to come. The official site,
   Telegram and Tapology were ruled out beforehand (no result fields; no per-bout posts;
   hand-entered, paid API, and a card that disagreed with the official one).
-- The event ran 19:17 to about 23:17 Rio for 20 bouts (12 minutes a bout on average, the late
+- The event ran 19:17 to about 00:18 Rio for 20 bouts (about 15 minutes a bout on average, the late
   title bouts up to 27), and ACBJJ operated Smoothcomp live throughout: started/finished counts
   and moving estimates were accurate all night. Lee kept the unchanged-schedule heartbeat at 10
   minutes (the "read N min ago" line can reach ~12 during a long bout).
