@@ -13,8 +13,8 @@ controls are under settings.
 
 **ACBJJ 23 (Rio, Nov 13, 2026):** https://brackets.gracklefighter.com/acbjj23/ is a fight card
 rather than a bracket: the running order with times from ACBJJ's own mat schedule on Smoothcomp,
-re-read every two minutes during the event (`scripts/card/`, `data/acbjj23/`). Winners are not
-published anywhere a script can read, so finished bouts show as finished.
+re-read every two minutes during the event (`scripts/card/`, `data/acbjj23/`). Winners were read
+off Smoothcomp's bracket pages in a browser and recorded with `scripts/card/record.mjs`.
 
 ## How it stays live
 - `scripts/sync.mjs` pulls every division's bouts from FloArena's JSON endpoints and writes

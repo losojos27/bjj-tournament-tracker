@@ -16,10 +16,11 @@ the link. The repo name is deliberately generic because it will cover more than 
 - Claude artifact snapshot (no live feeds, results as of last republish):
   https://claude.ai/code/artifact/78d4a9a4-2636-4548-9de6-b03be85ae72e
 
-**Status (Sept 27, 2026):** ADCC 2026 is over; the page worked through finals day with no punch
+**Status (Dec 5, 2026):** ADCC 2026 is over; the page worked through finals day with no punch
 list. Since then: the competition simulator and hosted `?demo` (Sept 21), the custom domain via
-Terraform (Sept 21), and the wide desktop/tablet layout (Sept 21) are done and pushed. The sync
-cron is commented out and the Day 2 routine is disabled, so nothing runs between events. Next
+Terraform (Sept 21), the wide desktop/tablet layout (Sept 21), and the ACBJJ 23 fight-card page
+(Nov 13, its own section below) are done and pushed. The sync cron is commented out, the Day 2
+routine is disabled and `card-sync.yml` is manual-only, so nothing runs between events. Next
 is the tournament selector, then a look at ibjjf.com's data for the IBJJF Austin Open (January
 2027, the real deadline), then the sync on Lambda; details under "Next" at the end. Use the
 simulator (`node scripts/sim/server.mjs`, "Simulator" under Architecture) before and after any
@@ -71,7 +72,8 @@ sequential `ok()` checks that throw on the first failure; there is no per-test s
 run the whole file (`node scripts/queue-test.js`, ~34 checks in scenarios A–J).
 
 Browser checks: serve the repo (`python3 -m http.server 8000`), open `http://localhost:8000/?demo`
-(the replay needs no live event), and use the Chrome tools; the wide layout kicks in at ≥ 1000px
+(the replay needs no live event; the card page is `/acbjj23/` and reads the committed
+`data/acbjj23/` files), and use the Chrome tools; the wide layout kicks in at ≥ 1000px
 and the phone path can be forced from the console with
 `window.matchMedia=q=>({matches:false,addEventListener(){}}); render()`.
 
