@@ -322,9 +322,9 @@ that mirrors it): "Poland" follows every Polish athlete.
 - Day 1 ran 3 mats. Bout numbers: men's R16 #1–40, women's QF #41–52, men's QF #53–72,
   SF #73–88. FloArena published Day 2's per-mat order around 08:00 on Sept 13 (semifinals
   first, +99kg on mat 1), so the page runs on Flo's order; `DEFAULT_BLOCKS` is only the
-  fallback. A cloud routine (https://claude.ai/code/routines/trig_016fZnDBjKV4GGWf22gXegzV,
-  Sept 13 at 10:15, 11:15, 12:15 Kraków) was set up to verify the mapping; the mapping proved
-  right before it fired. Its cron matches Sept 13 every year: disable it after the event.
+  fallback. The Sept 13 verification routine
+  (https://claude.ai/code/routines/trig_016fZnDBjKV4GGWf22gXegzV) is disabled; its cron
+  matches Sept 13 every year, so leave it off.
 - "Absolute Male" is a separate FloArena division from the Sunday "Super Fight" (one bout,
   Simoes v Duarte). Absolute had 0 bouts as of Sept 12 night; the sync picks it up (id `mabs`)
   once bouts appear and the page already has Day 2 blocks for its rounds.
