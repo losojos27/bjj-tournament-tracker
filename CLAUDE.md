@@ -373,6 +373,10 @@ tabs and won't resize below ~360px; the agent forces a 390px layout width instea
 - Don't re-litigate settled decisions; execute. Flag uncertainty explicitly.
 - An eliminated followed fighter gets a neutral "no scheduled matches" card on Next up, never
   a card that names the loss (Lee shows the page to the fighters themselves).
+- The live page and `?demo` are linked from a public field report (Lee, Dec 5, 2026), so keep
+  both URLs working and keep the default follow lists (`DEFAULT.follow` in both pages) empty:
+  no real person's name is followed by default, and no friend of Lee's is named in the repo's
+  docs.
 - Settled UI (don't re-litigate, don't let an audit re-open): no day selector, Next up is
   everything still to be fought in running order; a real column bracket with a division picker, not an accordion; tabs
   at the top; theme control in Settings; names copy, they don't link; results open Flo's video
