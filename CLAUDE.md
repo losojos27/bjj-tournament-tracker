@@ -73,7 +73,7 @@ the engine (`queue`, `S`, `SIM`, `DEMO`, `fmtResult`, `liveResult`, `setData`, `
 (a stubbed `document`/`window`, so `render()` never runs there — UI changes are checked in a
 browser against the demo, not by the harness). The three Node test files are each one script with
 sequential `ok()` checks that throw on the first failure; there is no per-test selection, so
-run the whole file (`node scripts/queue-test.js`, 51 checks in scenarios A–K; K is the IBJJF
+run the whole file (`node scripts/queue-test.js`, 38 checks in scenarios A–K; K is the IBJJF
 event). The harness prepends `events.js` to the app script, as the page loads it first.
 `scripts/sync-loop-test.sh` is a shell integration test, also run whole. On Lee's Mac it fails
 (seen Dec 11, with and without that day's changes): the global pre-push secret hook slows each
@@ -129,11 +129,11 @@ accents ignored); with nothing typed the row is every division, followed fighter
 (Lee, Dec 11: hiding the rest behind the search read as missing divisions). Lee's rule for a new event (Dec 11): the ADCC page is the spec, "exactly the same, just
 different tournaments and fighters"; the only differences allowed are where the source has no
 such data, each one told to him up front and filled with the nearest thing the source has.
-So: where ADCC shows a flag, a club event shows the club's initials in the same slot, left of
-the name (`clubAbbr()` through `flagHtml()`: filler words dropped, at most four characters,
-the full name as the tooltip; Lee chose initials over team-site favicons, Dec 11; of 947 clubs
-at No-Gi Worlds 768 get distinct initials). A follow card's detail line starts with the full
-club name, the one place it can be read on a phone. Where ADCC
+So: where ADCC shows a flag, a club event shows nothing on the left and the full team name in
+small type under the fighter's name (`teamHtml()`; boxes, up-next rows, follow cards), which
+Lee chose on Dec 11 after trying the name on the right and then initials on the left. That adds
+two lines per bracket box, so `html.club` raises `--pitch` to 118px (boxes there are ~106px).
+Where ADCC
 shows how a bout was won, a finished IBJJF box shows when and where it ran. A follow entry
 matches a club name. Division buttons carry no medal on any event (Lee, Dec 11: "cheesy"). Follow matching
 ignores accents everywhere (`fold()`). `fmt()` puts the weekday on a time that isn't today.
@@ -340,6 +340,8 @@ links `theme.css`/`theme.js` from there and layers its own rules in the inline `
 only the kit's tokens. Read `field-manual-theme/README.md` before touching styling; its "Rules
 the look depends on" are binding:
 
+- Fighter names are deliberately small on every event (Lee, Dec 11): `--fs-name` .88rem in rows
+  and mat cards, .84rem in bracket boxes and the wide column, 1.2rem on follow-card titles.
 - One typeface (JetBrains Mono, self-hosted), no borders or shadows on content surfaces,
   achromatic accent, near-square corners, no uppercase or letter-spaced labels, pills only for
   controls. Root size is bumped to 17px and the type tokens raised for phone use.
