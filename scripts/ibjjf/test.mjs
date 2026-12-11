@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Checks the bjjcompsystem.com parsers against hand-written markup in the site's shape (no real pages or names
 // are kept in the repo). Run: node scripts/ibjjf/test.mjs
-import { parseSchedule, parseBracket, whenIso } from './parse.mjs';
+import { parseSchedule, parseBracket, whenIso, parseDayIds, parseStreams } from './parse.mjs';
 let checks = 0; const ok = (c, m) => { checks++; if (!c) throw new Error('FAILED: ' + m); };
 const comp = (n, name, club, lost) => `<span class='match-card__competitor-n'>${n}</span>\n<span class='match-card__competitor-description${lost ? ' match-competitor--loser' : ''}'>\n<div class='match-card__competitor-name'>${name}</div>\n<div class='match-card__club-name'>${club}</div>\n</span>`;
 const wait = t => `<span class='match-card__child-description'>\n<div class='match-card__child-where'>${t}</div>\n<div class='match-card__child-where'>-</div>\n</span>`;
@@ -53,4 +53,10 @@ const big = parseBracket(page(['Adult', 'Male', 'BLUE', 'Middle'], [...sub(1), .
 ok(big.rounds.map(r => r.name + r.bouts.length).join() === 'R6432,R3216,R168,QF4,SF2,F1', 'four brackets of 16: round of 64 down to the final');
 ok(big.rounds[3].bouts[2].a.name === 'P3-14a' && big.rounds[0].bouts[8].a.name === 'P2-0a', 'each bracket\'s last fight is a quarterfinal, in bracket order');
 ok(parseBracket('<html>nothing here</html>', ctx) === null, 'a page with no matches parses to nothing');
+// stream links: one per mat column; tracking parameters dropped; a mat without a link, or with a link elsewhere, has none
+ok(parseDayIds("<div class='panel-collapse collapse' id='day7'></div><div id='day8'></div><a href='#day7'>").join() === '7,8', 'day ids from the schedule page');
+const col = (mat, href) => `<li class='sliding-columns__column'>\n<div class='sticky-panel'><div class='grid-column__header'>\nMat ${mat}\n${href ? `<a target="_blank" href="${href}"><img class="live--flo" src="/x.png" /></a>` : ''}</div></div><ul class='list-unstyled tournament-day__mats'></ul></li>`;
+const st = parseStreams('<ul>' + col(1, 'https://www.flograppling.com/live/1?streamId=10&amp;utm_medium=partner&amp;contract_id=abc&amp;utm_term=mat.1') + col(2, '') + col(3, 'https://evil.example/live/1?flograppling.com') + col(4, 'http://www.flograppling.com/live/1') + '</ul>');
+ok(st['1'] === 'https://www.flograppling.com/live/1?streamId=10&contract_id=abc', 'a mat\'s stream link, tracking parameters dropped: ' + st['1']);
+ok(st['2'] === null && st['3'] === null && st['4'] === null, 'no link, another site\'s link and a non-https link all mean no stream');
 console.log(`ALL IBJJF CHECKS PASSED (${checks} checks)`);

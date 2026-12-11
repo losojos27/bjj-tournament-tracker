@@ -18,6 +18,24 @@ export function parseSchedule(html) {
   return [...out.values()];
 }
 
+// the schedule page's day ids (tournament_days/<id>), in order
+export function parseDayIds(html) { return [...new Set([...html.matchAll(/id='day(\d+)'/g)].map(m => m[1]))]; }
+
+// one page of a day's "order of fights" (four mats a page): each mat's FloGrappling live-stream link, where it has
+// one. Tracking parameters are dropped; anything that is not an https flograppling.com address is ignored.
+export function parseStreams(html) {
+  const out = {};
+  for (const col of html.split("<li class='sliding-columns__column'>").slice(1)) {
+    const mat = (col.match(/grid-column__header[^>]*>\s*Mat (\d+)/) || [])[1]; if (!mat) continue;
+    out[mat] = null;
+    const href = (col.slice(0, 4000).match(/href="(https:\/\/[^"]+)"/) || [])[1]; if (!href) continue;
+    try { const u = new URL(un(href)); if (!/(^|\.)flograppling\.com$/i.test(u.hostname)) continue;
+      for (const k of [...u.searchParams.keys()]) if (/^utm_/i.test(k)) u.searchParams.delete(k);
+      out[mat] = u.toString(); } catch (e) {}
+  }
+  return out;
+}
+
 // "Sat 12/12 at 03:04 PM" -> ISO in the venue's zone
 export function whenIso(text, year, utcOffset) {
   const m = String(text || '').match(/(\d{1,2})\/(\d{1,2}) at (\d{1,2}):(\d{2}) ([AP]M)/i); if (!m) return null;

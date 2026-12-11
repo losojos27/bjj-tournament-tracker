@@ -141,7 +141,7 @@ ok(load({hostname:'192.168.1.20',search:'?sim=1'}).SIM===true && load({hostname:
   ]});
   const q=ib.queue();
   ok(q.mode==='source' && q.list.map(x=>x.bout.no+'@'+x.mat).join()==='1@5,32@22,1@6,36@22,39@22', 'K: IBJJF fights queue at the source\'s times, byes left out: '+q.list.map(x=>x.bout.no+'@'+x.mat).join());
-  ok(q.list[3].b.tbd && q.list[3].b.label==='loser of #32 on mat 22' && q.list[4].a.label==='winner of #36 on mat 22', 'K: a waiting slot reads as the site words it');
+  ok(q.list[3].b.tbd && q.list[3].b.label==='loser of mat 22 fight 32' && q.list[4].a.label==='winner of mat 22 fight 36', 'K: a waiting slot reads as the site words it');
   ok(q.list[2].b.name==='C' && q.list[2].mat===6, 'K: fight 1 on mat 6 is not fight 1 on mat 5');
   ok(api0.queue().mode!=='source', 'K: the default event still projects its own schedule'); }
 

@@ -93,6 +93,8 @@
   .tm{display:inline-block;max-width:100%;vertical-align:top;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.68rem;line-height:1.2;font-weight:400;color:var(--text-muted)}
   .follow-card .tm{display:block;font-family:var(--font-body,inherit);font-size:var(--fs-eyebrow);letter-spacing:0;margin-top:2px}
   .row.fol .tm,.bx.fol .tm,.panel.follow-card .tm{color:var(--text-primary)}
+  #divq{font-size:.88rem;padding:5px 10px;margin-bottom:6px;max-width:26rem}
+  html.club .bx .meta{font-size:.7rem}   /* room for time, mat and fight number */
   html.club .bracket{--pitch:118px}   /* two more small lines per box */
   html.club .bx .name{padding:1px 0;line-height:1.3} html.club .bx .tm{line-height:1.15}
   html.club .vs .name{padding:2px 0}
@@ -363,7 +365,7 @@ function slot(div,rName,m,s){
   if(w<0) return {tbd:true,label:`${rl(prev)} ${pm+1} · no winner`};
   return slot(div,prev,pm,w);
 }
-const waitLabel=t=>String(t).replace(/^Winner of Fight (\d+), Mat (\d+)$/i,'winner of #$1 on mat $2').replace(/^Defeated of Fight (\d+), Mat (\d+)$/i,'loser of #$1 on mat $2');
+const waitLabel=t=>String(t).replace(/^Winner of Fight (\d+), Mat (\d+)$/i,'winner of mat $2 fight $1').replace(/^Defeated of Fight (\d+), Mat (\d+)$/i,'loser of mat $2 fight $1');
 function matchObj(div,rName,m){
   const b=boutAt(div,rName,m); const wi=winnerInfo(div,rName,m);
   return {div,rName,m,key:keyOf(div,rName,m),bout:b,a:slot(div,rName,m,0),b:slot(div,rName,m,1),w:wi?wi.w:null,src:wi?wi.src:null,live:liveFor(b)};
@@ -531,8 +533,8 @@ function renderNext({followLast=false}={}){   // followLast: the wide column put
     const mine=q.filter(x=>hit(x.a)||hit(x.b));
     if(mine.length){
       for(const mo of mine){ const me=hit(mo.a)?mo.a:mo.b, opp=me===mo.a?mo.b:mo.a; if(seen.has(me.name)) continue; seen.add(me.name);
-        const when=mo.onMat?`on mat ${mo.mat} now`:`${fmt(mo.at)} · ${rel(mo.at)} · mat ${mo.mat}`;
-        cards.push({at:mo.at,html:`<div class="panel follow-card"><div><div class="big"><button type="button" class="copy-name" data-copy="${esc(me.name)}" title="copy name">${flagHtml(me.team)}${esc(me.name)}</button>${teamHtml(me.team)}</div><div class="sub">${when} · ${esc(mo.div.name)} ${rl(mo.rName)} · vs ${opp.tbd?esc(opp.label):esc(opp.name)}${mo.bout&&mo.bout.no?' · #'+esc(mo.bout.no):''}</div></div></div>`}); }
+        const fno=IBJJF&&mo.bout&&mo.bout.no?` · fight ${esc(mo.bout.no)}`:''; const when=mo.onMat?`on mat ${mo.mat} now`:`${fmt(mo.at)} · ${rel(mo.at)} · mat ${mo.mat}${fno}`;
+        cards.push({at:mo.at,html:`<div class="panel follow-card"><div><div class="big"><button type="button" class="copy-name" data-copy="${esc(me.name)}" title="copy name">${flagHtml(me.team)}${esc(me.name)}</button>${teamHtml(me.team)}</div><div class="sub">${when} · ${esc(mo.div.name)} ${rl(mo.rName)} · vs ${opp.tbd?esc(opp.label):esc(opp.name)}</div></div></div>`}); }
     } else {
       // still alive somewhere (e.g. tomorrow, or a division with no bouts yet)? champion? otherwise eliminated: no card
       let status='no match in today’s queue', out=false, champ=false;   // eliminated fighters get a neutral 'no scheduled matches' card, never their loss
@@ -568,7 +570,7 @@ function renderNext({followLast=false}={}){   // followLast: the wide column put
         h+=`<div class="panel quiet">${unknown.length} more from ${fmt(mo.at)}: ${esc(rs)}. names once the earlier rounds are done.</div>`; }
       return; }
     const fol=isFollow(mo.a)||isFollow(mo.b);
-    h+=`<div class="panel row ${mo.onMat?'now':''} ${fol?'fol':''}"><div class="t">${mo.onMat?'now':fmt(mo.at)}<small>mat ${mo.mat}</small></div>
+    h+=`<div class="panel row ${mo.onMat?'now':''} ${fol?'fol':''}"><div class="t">${mo.onMat?'now':fmt(mo.at)}<small>mat ${mo.mat}</small>${IBJJF&&mo.bout&&mo.bout.no?`<small>fight ${esc(mo.bout.no)}</small>`:''}</div>
       <div><div class="meta">${esc(mo.div.name)} ${ROUND_LABEL[mo.rName]||mo.rName} ${mo.onMat?`<span class="cue live">on the mat · ${esc(mo.live.clock)}</span>`:''}</div>
       <div class="vs">${pName(mo.a,mo,0,{seed:false})}${pName(mo.b,mo,1,{seed:false})}</div></div></div>`;
   });
@@ -598,15 +600,16 @@ let bracketFresh=false; // set when the division changes: open on the first unfo
 function box(mo){
   const b=mo.bout||{};
   let res='';
-  const pj=PROJ.get(mo.key); if(pj&&mo.w===null&&!(mo.live&&!mo.live.over)) res=pj.onMat?`on mat ${pj.mat}`:`${fmt(pj.at)} · mat ${pj.mat}`;
+  const fightNo=IBJJF&&b.no?` · fight ${b.no}`:'';   // an IBJJF fight number is a place in that mat's running order, so it reads beside the mat
+  const pj=PROJ.get(mo.key); if(pj&&mo.w===null&&!(mo.live&&!mo.live.over)) res=pj.onMat?`on mat ${pj.mat}`:`${fmt(pj.at)} · mat ${pj.mat}${fightNo}`;
   if(mo.src==='flo'&&(b.winType||b.result)) res=fmtResult(b.winType,b.result)+(mo.w<0?' · no winner':'');
   else if(mo.src==='live'&&mo.live) res=(liveResult(mo.live)||'result in')+' · live';
-  if(IBJJF&&!b.bye&&mo.w!==null&&b.at) res=`${fmt(new Date(b.at))} · mat ${b.mat}`;   // IBJJF publishes no method; a finished fight shows when and where it ran
+  if(IBJJF&&!b.bye&&mo.w!==null&&b.at) res=`${fmt(new Date(b.at))} · mat ${b.mat}${fightNo}`;   // IBJJF publishes no method; a finished fight shows when and where it ran
   const live=mo.live&&!mo.live.over;
-  const vid = safeVideo(b.video);
-  const resHtml = res && vid ? `<a class="res vid" href="${esc(vid)}" target="_blank" rel="noopener" title="watch on FloGrappling">${esc(res)} ↗</a>` : `<span class="res">${esc(res)}</span>`;
+  const vid = IBJJF ? safeVideo(DATA.streams&&b.mat&&DATA.streams[b.mat]) : safeVideo(b.video);   // IBJJF has no per-fight video: the link is the mat's live stream
+  const resHtml = res && vid ? `<a class="res vid" href="${esc(vid)}" target="_blank" rel="noopener" title="${IBJJF?'watch mat '+esc(b.mat)+' on FloGrappling':'watch on FloGrappling'}">${esc(res)} ↗</a>` : `<span class="res">${esc(res)}</span>`;
   const bf=IBJJF?'':backfilled(mo,0)||backfilled(mo,1);
-  const meta=`<span class="num">${b.n?'#'+esc(b.no||b.n):''}${bf?' · '+esc(bf):''}</span>${live?`<span class="cue live">on the mat · ${esc(mo.live.clock)}</span>`:''}${resHtml}`;
+  const meta=`<span class="num">${b.n&&!IBJJF?'#'+esc(b.n):''}${bf?' · '+esc(bf):''}</span>${live?`<span class="cue live">on the mat · ${esc(mo.live.clock)}</span>`:''}${resHtml}`;
   const fol=isFollow(mo.a)||isFollow(mo.b);
   return `<div class="bx ${fol?'fol':''}"><div class="meta">${meta}</div>${pName(mo.a,mo,0)}${pName(mo.b,mo,1)}</div>`;
 }
@@ -628,7 +631,7 @@ function renderBrackets(){
   const ds=divs(); const div=currentDiv(); if(!div) return `<div class="panel">no bracket data yet.</div>`;
   PROJ=new Map(queue().list.map(mo=>[mo.key,mo]));
   const many=ds.length>MANY_DIVS;
-  let h=(many?`<input class="field" id="divq" value="${esc(S.divq||'')}" placeholder="${ds.length} divisions. type to narrow: adult black middle, or a name" aria-label="find a division" autocomplete="off" autocapitalize="off" style="margin-bottom:8px">`:'')+`<div class="chips" id="chipbox">${chipsHtml(div)}</div>`;
+  let h=(many?`<input class="field" id="divq" value="${esc(S.divq||'')}" placeholder="narrow ${ds.length} divisions: black middle, or a name" aria-label="find a division" autocomplete="off" autocapitalize="off">`:'')+`<div class="chips" id="chipbox">${chipsHtml(div)}</div>`;
   const n1=div.rounds[0].bouts.length;
   let firstOpen=div.rounds.findIndex(r=>r.bouts.some((b,m)=>winnerOf(div,r.name,m)===null)); if(firstOpen<0) firstOpen=div.rounds.length;   // all decided: the final is the last completed round
   const openCol=Math.max(0,firstOpen-1);   // the column a fresh open scrolls to (see render()); the hint must agree with it
@@ -643,7 +646,7 @@ function renderBrackets(){
   }
   h+=`</div></div>`;
   if(div.third) h+=`<div class="bracket" style="--n1:1;margin-top:4px"><div class="col"><h3>3rd place</h3><div class="slot single">${box(matchObj(div,'3',0))}</div></div></div>`;
-  h+=`<div class="note">the green name won. tap a name to copy it${FLO?'; tap a result to watch the bout on FloGrappling':''}.</div>`;
+  h+=`<div class="note">the green name won. tap a name to copy it${FLO?'; tap a result to watch the bout on FloGrappling':DATA.streams?'; tap a time to watch that mat’s live stream on FloGrappling':''}.</div>`;
   return h;
 }
 function themeMode(){ try{ const t=localStorage.getItem('bjjTracker.theme'); return t==='light'||t==='dark'?t:'auto'; }catch(e){ return 'auto'; } }

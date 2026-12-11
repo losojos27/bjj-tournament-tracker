@@ -6,7 +6,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { parseSchedule, parseBracket } from './parse.mjs';
+import { parseSchedule, parseBracket, parseDayIds, parseStreams } from './parse.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const EVENTS = new Function(fs.readFileSync(path.join(ROOT, 'events.js'), 'utf8') + ';return EVENTS')();
@@ -26,7 +26,8 @@ const title = s => s.split('/').map(x => x.trim()).map(x => /^[A-Z]+$/.test(x) ?
 
 let prev = null; try { prev = JSON.parse(fs.readFileSync(OUT, 'utf8')); } catch (e) {}
 const prevById = new Map((prev?.divs || []).map(d => [d.id, d]));
-const cats = parseSchedule(await get('schedule'));
+const schedHtml = await get('schedule');
+const cats = parseSchedule(schedHtml);
 if (!cats.length) { console.error('the schedule page listed no divisions; leaving the file alone'); process.exit(1); }
 const year = ev.days[0].slice(0, 4), divs = new Array(cats.length); let fetched = 0, failed = 0;
 const todo = cats.map((c, i) => [c, i]);
@@ -43,8 +44,18 @@ await Promise.all(Array.from({ length: 4 }, async () => {
   }
 }));
 const list = divs.filter(Boolean);
-const body = d => JSON.stringify(d.divs);
-const out = { updated: new Date().toISOString(), event: { id: ev.id, source: 'ibjjf', tournament: ev.ibjjf }, mats: [], divs: list };
+// Each mat's FloGrappling stream link sits on the order-of-fights pages, which are big (0.8 MB for four mats) and
+// do not change: read them once, on the first pass that has none, or with --full.
+let streams = prev?.streams || null;
+if (!streams || full) {
+  try { const day = parseDayIds(schedHtml).pop(), found = {};
+    for (let page = 1; day && page <= 12; page++) { const got = parseStreams(await get(`tournament_days/${day}?page=${page}`)); if (!Object.keys(got).length) break; Object.assign(found, got); }
+    for (const k of Object.keys(found)) if (!found[k]) delete found[k];
+    if (Object.keys(found).length) { streams = found; console.log(`stream links for ${Object.keys(found).length} mats`); }
+  } catch (e) { console.error('stream links: ' + e.message); }
+}
+const body = d => JSON.stringify([d.divs, d.streams || null]);
+const out = { updated: new Date().toISOString(), event: { id: ev.id, source: 'ibjjf', tournament: ev.ibjjf }, mats: [], streams, divs: list };
 const bouts = list.reduce((n, d) => n + d.rounds.reduce((m, r) => m + r.bouts.filter(b => b.n).length, 0), 0);
 const decided = list.reduce((n, d) => n + d.rounds.reduce((m, r) => m + r.bouts.filter(b => b.n && b.decided).length, 0), 0);
 console.log(`${list.length} divisions (${fetched} read, ${failed} failed), ${decided}/${bouts} fights decided`);

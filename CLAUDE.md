@@ -47,7 +47,7 @@ node scripts/queue-test.js       # schedule engine on its own small fixture (Flo
 scripts/sync-loop-test.sh        # the sync loop against a local bare repo with a competing push mid-loop
 node scripts/sim/test.mjs        # the competition simulator: timeline, both fake feeds, the HTTP server (114 checks)
 node scripts/card/test.mjs       # the fight-card projection and both card syncs' parsers (35 checks)
-node scripts/ibjjf/test.mjs      # the bjjcompsystem.com parsers, on hand-written markup (18 checks)
+node scripts/ibjjf/test.mjs      # the bjjcompsystem.com parsers, on hand-written markup (21 checks)
 node scripts/ibjjf/sync.mjs      # IBJJF brackets -> data/nogiworlds2026/results.json (--full re-reads finished divisions)
 gh workflow run ibjjf-sync.yml   # loop that sync on GitHub for ~5.5 hours
 node scripts/card/acbjj-sync.mjs # ACBJJ's card page -> data/acbjj23/card.json
@@ -115,17 +115,22 @@ and writes the Flo `results.json` shape with additions: every bout has `mat`, `a
 venue's zone, from `utcOffset` in the record) and `no` (the fight number people see); `n` is
 `<date>/<mat>/<no>` because fight numbers repeat across mats; a bye is `bye:true`, decided for
 whoever has it; an unfilled slot carries the site's own wording in `aWait`/`bWait`; a division
-has `done`. There is no `third` (IBJJF gives two bronzes) and no finish method. A pass skips
+has `done`. There is no `third` (IBJJF gives two bronzes) and no finish method. `streams`
+maps a mat number to its FloGrappling live-stream link, read once from the order-of-fights
+pages (mats 1-22 had one at No-Gi Worlds, 23 and 24 none); a bracket box's time links to its
+mat's stream, through the same `safeVideo()` check as ADCC's video links. That is a live
+stream, not a replay of the fight. An IBJJF fight number is a place in one mat's running
+order, so it is shown beside the mat ("mat 4 · fight 13"), never alone as `#13` (Lee, Dec 11). A pass skips
 divisions already `done`; all 402 take about 20 seconds. An unchanged result is rewritten
 every 10 minutes as a heartbeat. `ibjjf-sync.yml` loops it through `scripts/sync-loop.sh`.
 In the page, `queue()` hands off to `sourceQueue()`: every fight still to run at the source's
 time and mat, nothing projected, no intermission rule. `slot()` shows `aWait`/`bWait`
-("winner of #36 on mat 22") instead of propagating names. There is no live mat feed
+("winner of mat 22 fight 36") instead of propagating names. There is no live mat feed
 (`liveState` `'none'`), so no mat cards and no live results; the status line is just the sync
 time. An undecided fight more than an hour past its time drops out of up next unless a
 followed fighter is in it (the site leaves fights that never ran undecided). With more than 24
 divisions the chip row gains a search box (`#divq`, matches division and fighter names,
-accents ignored); with nothing typed the row is every division, followed fighters' first
+accents ignored; sized like a division button, Lee, Dec 11); with nothing typed the row is every division, followed fighters' first
 (Lee, Dec 11: hiding the rest behind the search read as missing divisions). Lee's rule for a new event (Dec 11): the ADCC page is the spec, "exactly the same, just
 different tournaments and fighters"; the only differences allowed are where the source has no
 such data, each one told to him up front and filled with the nearest thing the source has.
