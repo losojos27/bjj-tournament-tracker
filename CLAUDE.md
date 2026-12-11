@@ -134,9 +134,7 @@ gender, belt and weight, the way IBJJF names a division (Lee, Dec 11: buttons do
 402, and a search box was tried first and rejected). The parts come from the division's name
 (`divParts()`); not every combination exists, so a change keeps as many of the other three
 as it can, age first (`pickByPart()`). The only buttons left are the followed fighters'
-divisions. Follow matching ignores accents everywhere (`fold()`). `fmt()` puts the weekday on
-a time that isn't today. The results file is about 1.5 MB (170 KB gzipped) and the page polls
-it every 2 minutes.
+divisions.
 Lee's rule for a new event (Dec 11): the ADCC page is the spec, "exactly the same, just
 different tournaments and fighters"; the only differences allowed are where the source has no
 such data, each one told to him up front and filled with the nearest thing the source has.
