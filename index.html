@@ -73,7 +73,7 @@
   .row{display:block}   /* a line of when and where, the division on the next, then the two fighters at full width */
   .row .when{font-size:var(--fs-meta);color:var(--text-muted);font-variant-numeric:tabular-nums;margin-bottom:2px;line-height:1.45}
   .row .when .dv{display:block}   /* the division on its own line (Lee, Dec 11) */
-  .row .rnd{text-align:right;font-size:.68rem;line-height:1.1;color:var(--text-muted);margin:-3px 0 -4px}   /* the round sits at the tile's bottom right */
+  .row .rnd{text-align:right;font-size:.68rem;line-height:1.1;color:var(--text-muted);margin:-3px -3.5px -4px 0}   /* the same gap to the tile's right edge as from the letters' baseline to its bottom edge */   /* the round sits at the tile's bottom right */
   .row.fol .rnd{color:var(--text-primary)}
   .row .vs{border-top:1px dotted var(--hairline-strong);margin-top:5px;padding-top:3px}   /* the same faint rule as between the fighters, under the heading lines */
   .row .when b{color:var(--text-primary);font-weight:650}
@@ -179,6 +179,7 @@
   .rail .mats{grid-template-columns:1fr}
   .rail .mat .who{font-size:.84rem;padding:1px 0} .rail .mat .hd,.rail .mat .ft{font-size:.76rem}
   .rail .panel{padding:9px 12px}
+  .rail .row .rnd{margin-right:-5.5px}
   .rail .big{font-size:.94rem} .rail .sub{font-size:.76rem}
   .rail .cue{font-size:.64rem}
   .rail .topline{margin:2px 0 10px}
