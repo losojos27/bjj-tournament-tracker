@@ -87,7 +87,8 @@
   .row.fol .meta,.row.fol .t small,.panel.follow-card .sub,.bx.fol .meta .num{color:var(--text-primary)}   /* muted grey fails contrast on the tint */
   .row.fol.now{background:color-mix(in srgb, var(--cue-warning) 14%, color-mix(in srgb, var(--follow) 16%, var(--bg-card)))}
   .name .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .name .club{flex:1 10 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text-muted);font-size:.76rem;font-weight:400}
+  .flag.club{width:4ch;font-size:.68rem;font-weight:600;color:var(--text-muted);text-align:left;white-space:nowrap}
+  .big .flag.club{font-size:.72rem;width:auto;margin-right:.6em}
   .flag{display:inline-block;width:1.25em;text-align:center;flex-shrink:0;font-size:1.05em;line-height:1}
   .big .flag{margin-right:.35em;font-size:.9em}
   .copy-name{background:none;border:0;padding:0;margin:0;font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;border-radius:var(--radius-sm)}
@@ -442,9 +443,22 @@ function queue(){
 const ISO={brazil:'BR',usa:'US','united states':'US','united states of america':'US',australia:'AU',poland:'PL',russia:'RU','united kingdom':'GB','great britain':'GB',uk:'GB',england:'gb-eng',scotland:'gb-sct',wales:'gb-wls','northern ireland':'GB',ireland:'IE','south africa':'ZA',canada:'CA',spain:'ES',sweden:'SE',norway:'NO',japan:'JP','new zealand':'NZ',finland:'FI',uruguay:'UY',ghana:'GH',iran:'IR',peru:'PE',morocco:'MA',kazakhstan:'KZ',turkey:'TR',türkiye:'TR',barbados:'BB',germany:'DE',france:'FR',italy:'IT',portugal:'PT',netherlands:'NL',belgium:'BE',switzerland:'CH',austria:'AT',denmark:'DK',iceland:'IS',mexico:'MX',argentina:'AR',chile:'CL',colombia:'CO',venezuela:'VE',ecuador:'EC',paraguay:'PY',bolivia:'BO',cuba:'CU','puerto rico':'PR','dominican republic':'DO','costa rica':'CR',panama:'PA',guatemala:'GT','south korea':'KR',korea:'KR',china:'CN',taiwan:'TW',philippines:'PH',thailand:'TH',vietnam:'VN',indonesia:'ID',malaysia:'MY',singapore:'SG',india:'IN',pakistan:'PK',mongolia:'MN',georgia:'GE',armenia:'AM',azerbaijan:'AZ',ukraine:'UA',belarus:'BY',lithuania:'LT',latvia:'LV',estonia:'EE','czech republic':'CZ',czechia:'CZ',slovakia:'SK',hungary:'HU',romania:'RO',bulgaria:'BG',serbia:'RS',croatia:'HR',slovenia:'SI','bosnia and herzegovina':'BA',greece:'GR',israel:'IL',egypt:'EG',nigeria:'NG',kenya:'KE',uae:'AE','united arab emirates':'AE','saudi arabia':'SA',qatar:'QA',bahrain:'BH',kuwait:'KW',jordan:'JO',lebanon:'LB',kyrgyzstan:'KG',uzbekistan:'UZ',tajikistan:'TJ',moldova:'MD','hong kong':'HK',jamaica:'JM','trinidad and tobago':'TT',bahamas:'BS',luxembourg:'LU',malta:'MT',cyprus:'CY',tunisia:'TN',algeria:'DZ',angola:'AO',mozambique:'MZ'};
 const SUBFLAG={'gb-eng':'\u{1F3F4}\u{E0067}\u{E0062}\u{E0065}\u{E006E}\u{E0067}\u{E007F}','gb-sct':'\u{1F3F4}\u{E0067}\u{E0062}\u{E0073}\u{E0063}\u{E0074}\u{E007F}','gb-wls':'\u{1F3F4}\u{E0067}\u{E0062}\u{E0077}\u{E006C}\u{E0073}\u{E007F}'};
 function flag(team){ const k=String(team||'').trim().toLowerCase(); const c=ISO[k]; if(!c) return ''; if(SUBFLAG[c]) return SUBFLAG[c]; return String.fromCodePoint(...[...c].map(ch=>0x1F1E6+ch.charCodeAt(0)-65)); }
-// a club event has no country to flag; the club's name rides beside the fighter's, giving way first when space is short
-function clubHtml(team){ return EV.team==='club'&&team ? `<span class="club">${esc(team)}</span>` : ''; }
-function flagHtml(team){ if(EV.team!=='country') return ''; const f=flag(team); return f?`<span class="flag" title="${esc(team)}">${f}</span>`:`<span class="flag"></span>`; }
+// A club event has no country to flag, so the flag's slot (left of the name, everywhere) holds the club's initials:
+// filler words dropped, a word already in capitals kept whole, a one-word name cut to three letters, four characters
+// at most. "Gracie Barra" GB, "CheckMat" CM, "10th Planet Jiu Jitsu" 10P, "Atos Jiu-Jitsu" ATOS, "Alliance" ALL.
+const CLUB_FILLER=new Set('jiu jitsu jiujitsu jj bjj bjja brazilian academy team association assoc club clube international internacional martial arts mma mixed usa hq of the de da do dos in to and e y'.split(' '));
+const clubCache=new Map(Object.entries({'Brazilian Top Team':'BTT','American Top Team':'ATT'}));   // names whose usual initials include a filler word
+function clubAbbr(team){
+  if(clubCache.has(team)) return clubCache.get(team);
+  const words=fold(String(team).replace(/\([^)]*\)/g,' ')).replace(/[^a-z0-9]+/g,' ').trim().split(' ').filter(Boolean);
+  const raw=String(team).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\([^)]*\)/g,' ').replace(/([a-z])([A-Z])/g,'$1 $2').split(/[^A-Za-z0-9]+/).filter(Boolean);   // CheckMat -> Check Mat
+  let keep=raw.filter(w=>!CLUB_FILLER.has(w.toLowerCase())); if(!keep.length) keep=raw.length?raw:words;
+  let out;
+  if(keep.length===1){ const w=keep[0]; out = w.length<=4||/^[A-Z0-9]+$/.test(w) ? w : w.slice(0,3); }
+  else out=keep.map(w=>/^[A-Z0-9]{2,}$/.test(w)?w:/^\d/.test(w)?(w.match(/^\d+/)||[''])[0]:w[0]).join('');
+  out=out.toUpperCase().slice(0,4); clubCache.set(team,out); return out;
+}
+function flagHtml(team){ if(EV.team==='club') return team?`<span class="flag club" title="${esc(team)}">${esc(clubAbbr(team))}</span>`:`<span class="flag club"></span>`; const f=flag(team); return f?`<span class="flag" title="${esc(team)}">${f}</span>`:`<span class="flag"></span>`; }
 // a follow entry matches a fighter's name or their country (either way, partial and case-insensitive)
 function isFollow(p){ if(!p||!p.name) return false; const n=fold(p.name), t=fold(p.team); return S.follow.some(f=>{ const q=f&&fold(f); return q&&(n.includes(q)||(t&&(t===q||t.includes(q)))); }); }
 function fmt(dt){ const t=dt.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}).toLowerCase();   // another day's time carries its weekday
@@ -459,7 +473,7 @@ function pName(p,mo,s,opts={}){
   if(p.tbd) return `<span class="name tbd">${esc(p.label)}</span>`;
   const c=['name', isFollow(p)?'follow':'', mo.w===s?'win':'', (mo.w!==null&&mo.w!==s)?'lose':''].join(' ');
   const seed='';   // seeds stay in the data but read as scores on screen
-  return `<button type="button" class="${c}" data-copy="${esc(p.name)}" title="copy name">${flagHtml(p.team)}${seed}<span class="nm">${esc(p.name)}</span>${clubHtml(p.team)}</button>`;
+  return `<button type="button" class="${c}" data-copy="${esc(p.name)}" title="copy name">${flagHtml(p.team)}${seed}<span class="nm">${esc(p.name)}</span></button>`;
 }
 // Flo's result string is "<score> <total match time> [TB1]"; the time is cumulative, so an overtime finish at
 // 14:17 means 4:17 into overtime after 10:00 of regulation. "SUB" + "6-0 6:53" -> "submission at 6:53";
@@ -776,7 +790,7 @@ $('#main').addEventListener('change',e=>{
   if(t.dataset.dur){ S.dur[t.dataset.dur]=+t.value||12; save(); }
 });
 // entry point. A test harness sets window.QUEUE_TEST to a callback and gets the engine instead of a boot.
-if(typeof window.QUEUE_TEST==='function') window.QUEUE_TEST({queue, S, SIM, DEMO, fmtResult, liveResult, setData:d=>{DATA=d; forgetConfirmed();}, setLive:l=>{LIVE=l; rememberFinished();}, forget:()=>SEEN.clear(), seen:()=>SEEN.size});
+if(typeof window.QUEUE_TEST==='function') window.QUEUE_TEST({queue, clubAbbr, S, SIM, DEMO, fmtResult, liveResult, setData:d=>{DATA=d; forgetConfirmed();}, setLive:l=>{LIVE=l; rememberFinished();}, forget:()=>SEEN.clear(), seen:()=>SEEN.size});
 else {
   renderTitle(); loadState(); restoreSeen(); loadData(); loadLive();
   // refresh loops: results every 60 s, live mats every 15 s (3 s and 1.5 s in a simulation, which runs many times

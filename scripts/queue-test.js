@@ -143,6 +143,8 @@ ok(load({hostname:'192.168.1.20',search:'?sim=1'}).SIM===true && load({hostname:
   ok(q.mode==='source' && q.list.map(x=>x.bout.no+'@'+x.mat).join()==='1@5,32@22,1@6,36@22,39@22', 'K: IBJJF fights queue at the source\'s times, byes left out: '+q.list.map(x=>x.bout.no+'@'+x.mat).join());
   ok(q.list[3].b.tbd && q.list[3].b.label==='loser of #32 on mat 22' && q.list[4].a.label==='winner of #36 on mat 22', 'K: a waiting slot reads as the site words it');
   ok(q.list[2].b.name==='C' && q.list[2].mat===6, 'K: fight 1 on mat 6 is not fight 1 on mat 5');
-  ok(api0.queue().mode!=='source', 'K: the default event still projects its own schedule'); }
+  ok(api0.queue().mode!=='source', 'K: the default event still projects its own schedule');
+  const ab=ib.clubAbbr, want={'Gracie Barra':'GB','CheckMat':'CM','10th Planet Jiu Jitsu':'10P','Atos Jiu-Jitsu':'ATOS','Alliance':'ALL','GF Team':'GF','Six Blades Jiu-Jitsu':'SB','AOJ':'AOJ','Nova União':'NU','Brazilian Top Team':'BTT','Jiu-Jitsu Methods':'MET','SBG International (SBGI)':'SBG','Brazilian Jiu-Jitsu Academy':'BJJA'};
+  for(const [t,a] of Object.entries(want)) ok(ab(t)===a, `K: club initials for ${t}: wanted ${a}, got ${ab(t)}`); }
 
 console.log(`ALL QUEUE CHECKS PASSED (${checks} checks)`);
