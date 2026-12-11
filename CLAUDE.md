@@ -237,7 +237,7 @@ match today, or a neutral "no scheduled matches" card), then the queue of every 
 the ones on the mats; bouts whose names are both unknown collapse into one line. Brackets: division chips (no heading repeating the division under them; Lee, Dec 11),
 one column per round with CSS connectors,
 opened with the last completed round fully in view at the left and the next round peeking in
-(a fully decided division opens on its final); the swipe hint keys on the same column; finished bouts link to Flo's video; slots
+(a fully decided division opens on its final); finished bouts link to Flo's video; slots
 filled by someone who didn't win the feeding bout are labelled ("X in after the #39
 disqualification"). Tapping any name copies it (no bio links: name spellings vary too much
 across sites). Settings: following (unmatched entries flagged), appearance, projection,
@@ -248,7 +248,8 @@ window under the selectors and opens shrunk so the whole of it shows, small type
 zooms to full size at that spot (below 0.6 a tap zooms instead of copying a name), a pinch
 zooms freely, and a "whole bracket" pill at the window's corner zooms back out; the zoom
 survives redraws and resets when another bracket opens (`ZOOM`, `setZoom()`,
-`placeBracket()`). Round names are sticky at the window's top. Lee asked for this on Dec 11
+`placeBracket()`). Round names are plain text that scrolls with the bracket: a sticky
+version with a background tile behind each name was tried and removed the same day. Lee asked for this on Dec 11
 after the fully expanded bracket opened on empty space on his phone. There is no swipe hint
 any more, on any layout (Lee: nothing says "scroll down for more" either). The wide layout
 shows the bracket at full size and, on a fresh open, scrolls sideways to the last completed

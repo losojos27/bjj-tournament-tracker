@@ -137,7 +137,7 @@
   .bwrap{overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:10px;margin:0 calc(-1*var(--spacing));padding-left:var(--spacing)}
   .bracket{display:flex;gap:26px;width:max-content;--pitch:92px;--gap:26px;padding-right:var(--spacing)}
   .col{width:250px;flex:0 0 auto}
-  .col h3{font-size:var(--fs-eyebrow);font-weight:600;color:var(--text-muted);margin:0 0 4px;padding:3px 0 5px;text-align:center;position:sticky;top:0;z-index:3;background:var(--bg-primary)}   /* round names stay put while the bracket pans under them */
+  .col h3{font-size:var(--fs-eyebrow);font-weight:600;color:var(--text-muted);margin:0 0 8px;text-align:center}
   .bzone{position:relative} .zbtn{position:absolute;right:6px;bottom:16px;z-index:5;box-shadow:0 1px 6px rgba(0,0,0,.35)} html.wide .zbtn{display:none}   /* phone: back to the whole bracket after zooming in */
   html:not(.wide) .bwrap{overflow:auto;overscroll-behavior:contain;touch-action:pan-x pan-y}   /* phone: the bracket is its own window, panned in both directions, so a tap on brackets lands on fights, not on the gap above them */
   .slots{display:flex;flex-direction:column;height:calc(var(--n1)*var(--pitch))}
