@@ -242,7 +242,17 @@ filled by someone who didn't win the feeding bout are labelled ("X in after the 
 disqualification"). Tapping any name copies it (no bio links: name spellings vary too much
 across sites). Settings: following (unmatched entries flagged), appearance, projection,
 data/reset. Seeds are in the data but never shown. Redraws (the 15 s live poll) preserve the
-bracket's and the chip row's scroll positions.
+bracket's and the chip row's scroll positions. On a phone the bracket (`.bwrap`) is its own
+window under the selectors, panned in both directions, with the round names sticky at its
+top; a fresh open scrolls it sideways to the last completed round and down to a followed
+fighter's box in that round or the next, else to that round's first box (`placeBracket()`).
+Before Dec 11 it only scrolled sideways, so tapping "brackets" on a deep IBJJF bracket landed
+on the empty space above a later round's first box (Lee: "dogshit"). The wide layout scrolls
+its main pane down the same way. Still thin on a phone: a later round's boxes are far apart
+in a 16-slot bracket (one quarterfinal per screen at Worlds, four at ADCC).
+**Check phone changes in a real 390px viewport**: load the page in a 390x800 iframe from a
+same-origin page (`field-manual-theme/demo.html`, replace its body); the `matchMedia` override
+does not give the real widths, and the CSP blocks `eval`, so drive it by clicking.
 
 **Wide layout (desktop / tablet landscape, ≥ 1000px; `html.wide`, set by `render()` from
 `wide()`).** Built Sept 21 from a mock Lee picked: the bracket fills the left, and one column

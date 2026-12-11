@@ -48,7 +48,7 @@
   .status .bad{color:var(--cue-warning)}
   .bad-note{color:var(--cue-warning)}
   .status b{color:var(--live);font-weight:650}
-  @media (max-width:480px){ .status .sync{display:none} }
+  @media (max-width:480px){ .status .sync{display:none} .topbar .title{font-size:.96rem} .topbar{gap:6px} }
   .section-title{font-size:var(--fs-meta);font-weight:600;color:var(--text-muted);margin:18px 0 8px}
   main > .section-title:first-child{margin-top:2px}
   .panel{background:var(--bg-card);border-radius:var(--radius-md);padding:12px 14px}
@@ -112,7 +112,7 @@
   html.club .bx .name + .name{padding-top:4px} html.club .vs .name + .name{padding-top:5px}
   .flag{display:inline-block;width:1.25em;text-align:center;flex-shrink:0;font-size:1.05em;line-height:1}
   .big .flag{margin-right:.35em;font-size:.9em}
-  .copy-name{background:none;border:0;padding:0;margin:0;font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;border-radius:var(--radius-sm)}
+  .copy-name{text-align:left;background:none;border:0;padding:0;margin:0;font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;border-radius:var(--radius-sm)}
   .copy-name:active{background:var(--bg-card-hover)}
   .mat .who-l{display:flex;align-items:center;gap:6px;min-width:0;background:none;border:0;padding:0;font:inherit;color:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
   .mat .who .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -138,7 +138,8 @@
   .bwrap{overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:10px;margin:0 calc(-1*var(--spacing));padding-left:var(--spacing)}
   .bracket{display:flex;gap:26px;width:max-content;--pitch:92px;--gap:26px;padding-right:var(--spacing)}
   .col{width:250px;flex:0 0 auto}
-  .col h3{font-size:var(--fs-eyebrow);font-weight:600;color:var(--text-muted);margin:0 0 8px;text-align:center}
+  .col h3{font-size:var(--fs-eyebrow);font-weight:600;color:var(--text-muted);margin:0 0 4px;padding:3px 0 5px;text-align:center;position:sticky;top:0;z-index:3;background:var(--bg-primary)}   /* round names stay put while the bracket pans under them */
+  html:not(.wide) .bwrap{overflow:auto;overscroll-behavior:contain}   /* phone: the bracket is its own window, panned in both directions, so a tap on brackets lands on fights, not on the gap above them */
   .slots{display:flex;flex-direction:column;height:calc(var(--n1)*var(--pitch))}
   .slot{flex:1;display:flex;align-items:center;position:relative}
   .slot.single{flex:none;height:var(--pitch)}
@@ -728,7 +729,7 @@ function renderBrackets(){
   let firstOpen=cols.findIndex(c=>c.r.bouts.slice(c.from,c.to).some((b,i)=>winnerOf(div,c.r.name,c.from+i)===null)); if(firstOpen<0) firstOpen=cols.length;   // all decided: the last column is the last completed round
   const openCol=Math.max(0,firstOpen-1);   // the column a fresh open scrolls to (see render()); the hint must agree with it
   const anyOpen=div.rounds.some(r=>r.bouts.some((b,m)=>winnerOf(div,r.name,m)===null));
-  h+=`<div class="note swipe-hint" hidden>${openCol>0?'swipe right for earlier rounds and results, left for later rounds.':'swipe left for later rounds.'}</div>`;
+  h+=`<div class="note swipe-hint" hidden>${openCol>0?'swipe for earlier and later rounds.':'swipe left for later rounds.'}</div>`;
   h+=`<div class="bwrap" data-open-col="${openCol}"><div class="bracket" style="--n1:${n1}">`;
   for(const {r,from,to} of cols){
     h+=`<div class="col"><h3>${ROUND_HEAD[r.name]||r.name}</h3><div class="slots">`;
@@ -809,14 +810,22 @@ function renderStatus(){
 }
 // a bracket redraw into `root`: keep where the bracket and the chip row were scrolled to (keepX/keepC from before the
 // redraw, -1 for a fresh open), then place a fresh open on the last completed round with the next one peeking in
-function placeBracket(root,keepX,keepC){
+function placeBracket(root,keepX,keepC,keepY=-1){
   const bw2=root.querySelector('.bwrap'), ch2=root.querySelector('.chips'); if(!bw2) return;   // an event with drop-downs has no chip row
+  const phone=!wide();
+  if(phone) bw2.style.maxHeight=Math.max(260, window.innerHeight-(bw2.getBoundingClientRect().top+window.scrollY)-6)+'px';   // the rest of the screen under the selectors
   if(ch2){ if(keepC>=0) ch2.scrollLeft=keepC; else ch2.querySelector('.chip.active')?.scrollIntoView({inline:'center',block:'nearest'}); }
   if(keepX>=0) bw2.scrollLeft=keepX;
-  else { const i=+bw2.dataset.openCol||0; const col=bw2.querySelectorAll('.col')[i]; if(col&&i>0) bw2.scrollLeft=Math.max(0,col.offsetLeft-parseInt(getComputedStyle(bw2).paddingLeft||0)); }
+  else { const i=+bw2.dataset.openCol||0; const cols=bw2.querySelectorAll('.col'), col=cols[i]; if(col&&i>0) bw2.scrollLeft=Math.max(0,col.offsetLeft-parseInt(getComputedStyle(bw2).paddingLeft||0));
+    // and vertically: later rounds sit far down their columns, so a fresh open goes to a followed fighter's box in the
+    // open round or the next, else to the open round's first box, rather than to the empty space above it
+    const box=[col,cols[i+1]].filter(Boolean).map(c=>c.querySelector('.bx.fol')).find(Boolean)||(col&&col.querySelector('.bx'));
+    const scroller=phone?bw2:root.closest('.pane');
+    if(box&&scroller){ const y=box.getBoundingClientRect().top-scroller.getBoundingClientRect().top+scroller.scrollTop; scroller.scrollTop=Math.max(0,y-(phone?40:170)); } }
+  if(keepX>=0&&phone&&keepY>=0) bw2.scrollTop=keepY;
   const hint=root.querySelector('.swipe-hint'); if(hint) hint.hidden = bw2.scrollWidth<=bw2.clientWidth+2;
 }
-function bracketScroll(root){ const bw=root.querySelector('.bwrap'), ch=root.querySelector('.chips'); return [bw&&!bracketFresh?bw.scrollLeft:-1, ch&&!bracketFresh?ch.scrollLeft:-1]; }
+function bracketScroll(root){ const bw=root.querySelector('.bwrap'), ch=root.querySelector('.chips'); return [bw&&!bracketFresh?bw.scrollLeft:-1, ch&&!bracketFresh?ch.scrollLeft:-1, bw&&!bracketFresh?bw.scrollTop:-1]; }
 function render(){
   const w=wide(); document.documentElement.classList.toggle('wide',w);
   document.querySelectorAll('.tabs .tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
@@ -825,9 +834,9 @@ function render(){
   if(!DATA){ $('#main').innerHTML = dataErr ? `<div class="panel">couldn’t load the bracket (${esc(dataErr.message)}). retrying every minute.</div>` : `<div class="panel">loading bracket…</div>`; return; }
   if(w){ renderDesk(); return; }
   // redraws (live poll) must not lose where the bracket or the chip row was scrolled to
-  const [keepX,keepC]=bracketScroll($('#main')); bracketFresh=false;
+  const [keepX,keepC,keepB]=bracketScroll($('#main')); bracketFresh=false;
   $('#main').innerHTML = tab==='next'?renderNext():tab==='brackets'?renderBrackets():renderSettings();
-  if(tab==='brackets') placeBracket($('#main'),keepX,keepC);
+  if(tab==='brackets') placeBracket($('#main'),keepX,keepC,keepB);
 }
 // wide: two panes that scroll on their own under the header. The main pane is the bracket (or settings, via the
 // header word); the column is next up with following last. Each pane keeps its own scroll across redraws.
@@ -842,7 +851,7 @@ function renderMainPane(){
   const [keepX,keepC]=bracketScroll(inner); bracketFresh=false;
   inner.innerHTML = tab==='settings'?renderSettings():renderBrackets();
   if(tab!=='settings') placeBracket(inner,keepX,keepC);
-  p.scrollTop=keepY;
+  if(tab==='settings'||keepX>=0) p.scrollTop=keepY;   // a fresh open of a bracket is placed by placeBracket, not put back where the pane was
 }
 function renderRail(){ const p=$('#prail'); if(!p) return; const keepY=p.scrollTop; p.firstElementChild.innerHTML=renderNext({followLast:true}); p.scrollTop=keepY; }
 async function copyText(t){
