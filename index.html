@@ -680,8 +680,8 @@ function pickByPart(k,v){
   return best;
 }
 // who a division is for, from ibjjf.com's own tables (DATA.classes). The age is the event year minus the year of
-// birth ("18+", "16"); a class's lower bound is the limit of the class below it ("175.6 to 188.6 lb"), the lightest is
-// "up to …" and the top class, which has no limit of its own, "over …". Never inside the drop-downs' labels (Lee, Dec 11).
+// birth ("18+", "16"); a weight class shows its own limit in both units ("79.5 kg / 175.6 lb") and the top class,
+// which has none, "no maximum". Never inside the drop-downs' labels (Lee, Dec 11).
 function ageText(age){ const born=((DATA&&DATA.classes||{}).ages||{})[String(age).replace(/ /g,'')]; if(!born) return '';
   return `${+EV.days[0].slice(0,4)-(+born.slice(0,4))}${/earlier/i.test(born)?'+':''}`; }
 function weightText(age,sex,weight){
@@ -690,8 +690,8 @@ function weightText(age,sex,weight){
   // IBJJF sets its limits in kilograms, every one a half-kilo figure (55.5, 61.5 … 97.5), and shows this event's in its
   // own rounded pounds. So the kilogram figure is the half-kilo value the pounds stand for, never a decimal conversion.
   const kg=lb=>String(Math.round(lb*0.45359237-0.5)+0.5);
-  if(i===0) return `up to ${kg(lims[0][1])} kg (${n(lims[0][1])} lb)`; if(i>0) return `${kg(lims[i-1][1])} to ${kg(lims[i][1])} kg (${n(lims[i-1][1])} to ${n(lims[i][1])} lb)`;
-  const top=lims[lims.length-1]; return partRank('weight',weight)>partRank('weight',top[0]) ? `over ${kg(top[1])} kg (${n(top[1])} lb)` : '';
+  if(i>=0) return `${kg(lims[i][1])} kg / ${n(lims[i][1])} lb`;   // the class's own limit, as IBJJF lists a class; not a range
+  return partRank('weight',weight)>partRank('weight',lims[lims.length-1][0]) ? 'no maximum' : '';
 }
 function classLine(div){ const p=divParts(div); if(!p) return ''; const a=ageText(p.age), w=weightText(p.age,p.sex,p.weight); return [a&&'age '+a,w].filter(Boolean).join(' · '); }
 function chipsHtml(div){
@@ -770,7 +770,8 @@ function renderSettings(){
   <div class="panel"><div class="chip-row">${EVENTS.map(e=>`<button type="button" class="chip ${e.id===EV.id?'active':''}" data-event="${esc(e.id)}">${esc(e.title)}</button>`).join('')}</div>
     <div class="note">each event keeps its own follow list.</div></div>` : '';
   const teamWord = EV.team==='country'?'countries':'teams';
-  return `${demoPanel}${evPanel}
+  const back = wide() ? `<div class="chip-row" style="margin:2px 0 0"><button type="button" class="chip" data-go="brackets">back to the bracket</button></div>` : '';   // desktop has no tabs; the header word alone was too easy to miss (Lee, Dec 11)
+  return `${back}${demoPanel}${evPanel}
   <h2 class="section-title">following</h2>
   <div class="panel">
     <input class="field" id="follow" value="${esc(S.follow.join(', '))}" placeholder="names or ${teamWord}, comma separated" aria-label="following" autocomplete="off" autocapitalize="words">
@@ -888,6 +889,7 @@ function toast(t){ const e=$('#toast'); e.textContent=t; e.classList.add('show')
 document.querySelector('.top').addEventListener('click',e=>{ const b=e.target.closest('[data-tab]'); if(b){ tab = wide()&&b.dataset.tab==='settings'&&tab==='settings' ? 'brackets' : b.dataset.tab; render(); window.scrollTo(0,0); $('#pmain')?.scrollTo(0,0); } });   // in wide mode the header word toggles settings and the bracket
 $('#main').addEventListener('click',e=>{
   const dm=e.target.closest('[data-demo]'); if(dm){ demoControl(dm.dataset.demo); return; }
+  const go=e.target.closest('[data-go]'); if(go){ tab=go.dataset.go; render(); $('#pmain')?.scrollTo(0,0); return; }
   const evb=e.target.closest('[data-event]'); if(evb){ pickEvent(evb.dataset.event); return; }
   const zb=e.target.closest('[data-zoom]'); if(zb){ const bw=$('#main .bwrap'); if(bw){ const r=bw.getBoundingClientRect(); setZoom(bw,+bw.dataset.fit||1,r.left,r.top); bw.scrollTo(0,0); } return; }
   const bd=e.target.closest('[data-bdiv]'); if(bd){ S.bracketDiv=bd.dataset.bdiv; bracketFresh=true; save(); render(); loadFresh(); return; }

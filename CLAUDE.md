@@ -123,12 +123,13 @@ mat's stream, through the same `safeVideo()` check as ADCC's video links. That i
 stream, not a replay of the fight. `classes` holds
 each division's weight limit and each age division's year of birth, read once from ibjjf.com
 (the event's `page` in its record and `/events/<id>/athletes-list-by-divisions`), not from the
-bracket site; `classLine()` turns them into "age 18+ · 79.5 to 85.5 kg (175.6 to 188.6 lb)". IBJJF sets
-its limits in kilograms and shows this event's in its own rounded pounds (Lee, Dec 11: never
-convert the pounds back with decimals). Every limit is a half-kilo figure, so the page shows
-the half-kilo value each pound figure stands for (all 129 limits at No-Gi Worlds land within
-0.26 kg of one: 122.6 lb is 55.5 kg, 175.6 lb is 79.5 kg, 215 lb is 97.5 kg); an official kg
-chart was not found as a web page, only as a PDF, so that mapping is inferred, not read (a class's lower bound is the
+bracket site; `classLine()` turns them into "age 18+ · 79.5 kg / 175.6 lb": the class's own limit in both
+units, the way IBJJF and FloGrappling's guide list a class, not a range (Lee, Dec 11); the top
+class reads "no maximum". IBJJF sets its limits in kilograms and shows this event's in its
+own rounded pounds, so never convert the pounds back with decimals: every limit is a
+half-kilo figure and the page shows the one each pound figure stands for. That mapping
+matches FloGrappling's guide to IBJJF's no-gi classes (men 55.5 to 97.5 kg, women 46.5 to
+76.5 kg; https://www.flograppling.com/articles/10779165-ibjjf-weight-classes-guide) (a class's lower bound is the
 limit of the class below; the top class reads "over 215 lb"; no year of birth on screen).
 It is a small line under the bracket, where Lee put it on Dec 11 after rejecting it between
 the drop-downs and the bracket, inside the drop-downs' labels, and above the drop-downs. Nothing, neither that nor "times are estimates",
@@ -270,7 +271,9 @@ does not give the real widths, and the CSP blocks `eval`, so drive it by clickin
 `wide()`).** Built Sept 21 from a mock Lee picked: the bracket fills the left, and one column
 on the right (`.pane.rail`, 320px, 350px from 1200px) scrolls on its own with on the mats, up
 next, then following last (`renderNext({followLast:true})`). No tabs: "settings" is a word in
-the header (`.hlink`) that swaps the bracket pane for settings and back. Both panes sit under
+the header (`.hlink`) that swaps the bracket pane for settings and back. The settings pane
+also opens with a "back to the bracket" button, because the header word turning into
+"bracket" was the only way back and Lee did not find it (Dec 11). Both panes sit under
 the sticky header at `100dvh − --hdr`, so the page itself never scrolls; each pane keeps its own
 scroll across redraws (`renderMainPane`/`renderRail`), and the polls go through `refresh()`,
 which redraws only the column while settings is open in wide mode (`quiet()` still freezes the
