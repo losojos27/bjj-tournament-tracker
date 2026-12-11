@@ -897,7 +897,7 @@ $('#main').addEventListener('click',e=>{
 });
 function pickEvent(id){ if(id===EV.id) return; const e=EVENTS.find(x=>x.id===id); if(!e) return; if(e.href){ location.href=e.href; return; }   // a card page isn't remembered: the bare link must always land on a bracket event
   try{ localStorage.setItem('bjjTracker.event',id); }catch(e){} location.href='./?event='+encodeURIComponent(id); }
-function renderTitle(){ const t=$('#title'); if(!t) return; const narrow=!!(window.matchMedia&&window.matchMedia('(max-width:480px)').matches);   // a phone shows an event's short name, so the status beside it fits document.documentElement.classList.toggle('club',CLUB); document.title=`${EV.title} — ${EV.place}`;
+function renderTitle(){ const t=$('#title'); if(!t) return; const narrow=!!(window.matchMedia&&window.matchMedia('(max-width:480px)').matches); /* a phone shows an event's short name, so the status beside it fits */ document.documentElement.classList.toggle('club',CLUB); document.title=`${EV.title} — ${EV.place}`;
   t.innerHTML = EVENTS.length>1&&!SIMULATED ? `<span class="pick"><select id="evpick" aria-label="event">${EVENTS.map(e=>`<option value="${esc(e.id)}" ${e.id===EV.id?'selected':''}>${esc(narrow&&e.short||e.title)}</option>`).join('')}</select></span> <span class="muted place${EV.title.length>12?' long':''}">${esc(EV.place)}</span>` : `${esc(EV.title)} <span class="muted">${esc(EV.place)}</span>`;
   const sel=$('#evpick'); if(sel&&sel.addEventListener) sel.addEventListener('change',()=>pickEvent(sel.value)); }
 $('#main').addEventListener('change',e=>{

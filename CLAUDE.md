@@ -498,6 +498,14 @@ The page's CSP, `SIM` gate and demo are hostname-agnostic, verified on the new o
 - The `gh` token on Lee's Mac has the `workflow` scope (needed to push `sync.yml`); it is in the
   macOS keychain, never in the repo. Git history was scanned for secrets: none.
 
+## A trap in `index.html`
+
+Many functions in the app script are written on one line. A `//` comment added in the middle of
+such a line silently removes everything after it on that line, and the syntax check and the
+tests still pass. On Dec 11 this dropped the `html.club` class from `renderTitle()`, which
+put IBJJF brackets back on ADCC's 92px rows and made their taller boxes overlap. Use
+`/* … */` inside a one-line function, and after touching one, load the page and look.
+
 ## Known limitations
 
 - Every viewer's follow list and settings are local to their browser.
