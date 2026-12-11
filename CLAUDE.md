@@ -250,7 +250,8 @@ zooms freely, and a "whole bracket" pill at the window's corner zooms back out; 
 survives redraws and resets when another bracket opens (`ZOOM`, `setZoom()`,
 `placeBracket()`). The bracket's columns carry no round names at all, on any event or layout
 (Lee, Dec 11); only the 3rd-place box under an ADCC bracket keeps its label. Lee asked for this on Dec 11
-after the fully expanded bracket opened on empty space on his phone. There is no swipe hint
+after the fully expanded bracket opened on empty space on his phone. The note under the bracket ("the green name won…") is not shown on a
+phone, where it sat under mobile Safari's toolbar. There is no swipe hint
 any more, on any layout (Lee: nothing says "scroll down for more" either). The wide layout
 shows the bracket at full size and, on a fresh open, scrolls sideways to the last completed
 round and down to a followed fighter's box in that round or the next, else that round's

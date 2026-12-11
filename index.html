@@ -138,6 +138,7 @@
   .bracket{display:flex;gap:26px;width:max-content;--pitch:92px;--gap:26px;padding-right:var(--spacing)}
   .col{width:250px;flex:0 0 auto}
   .col h3{font-size:var(--fs-eyebrow);font-weight:600;color:var(--text-muted);margin:0 0 8px;text-align:center}
+  html:not(.wide) .bnote{display:none}   /* phone: it sat under Safari's toolbar, unread (Lee, Dec 11) */
   .bzone{position:relative} .zbtn{position:absolute;right:6px;bottom:16px;z-index:5;box-shadow:0 1px 6px rgba(0,0,0,.35)} html.wide .zbtn{display:none}   /* phone: back to the whole bracket after zooming in */
   html:not(.wide) .bwrap{overflow:auto;overscroll-behavior:contain;touch-action:pan-x pan-y}   /* phone: the bracket is its own window, panned in both directions, so a tap on brackets lands on fights, not on the gap above them */
   .slots{display:flex;flex-direction:column;height:calc(var(--n1)*var(--pitch))}
@@ -736,7 +737,7 @@ function renderBrackets(){
   }
   h+=`</div></div></div>`;
   if(div.third) h+=`<div class="bracket" style="--n1:1;margin-top:4px"><div class="col"><h3>3rd place</h3><div class="slot single">${box(matchObj(div,'3',0))}</div></div></div>`;
-  h+=`<div class="note">the green name won. tap a name to copy it${FLO?'; tap a result to watch the bout on FloGrappling':DATA.streams?'; tap a time to watch that mat’s live stream on FloGrappling':''}.</div>`;
+  h+=`<div class="note bnote">the green name won. tap a name to copy it${FLO?'; tap a result to watch the bout on FloGrappling':DATA.streams?'; tap a time to watch that mat’s live stream on FloGrappling':''}.</div>`;
   return h;
 }
 function themeMode(){ try{ const t=localStorage.getItem('bjjTracker.theme'); return t==='light'||t==='dark'?t:'auto'; }catch(e){ return 'auto'; } }
