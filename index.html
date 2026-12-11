@@ -660,7 +660,7 @@ function renderBrackets(){
   let firstOpen=div.rounds.findIndex(r=>r.bouts.some((b,m)=>winnerOf(div,r.name,m)===null)); if(firstOpen<0) firstOpen=div.rounds.length;   // all decided: the final is the last completed round
   const openCol=Math.max(0,firstOpen-1);   // the column a fresh open scrolls to (see render()); the hint must agree with it
   const anyOpen=div.rounds.some(r=>r.bouts.some((b,m)=>winnerOf(div,r.name,m)===null));
-  h+=`<h2 class="section-title">${esc(div.name)}${anyOpen?'<span style="font-weight:400"> · times are estimates</span>':''}</h2>`;
+  if(anyOpen) h+=`<div class="note" style="margin-top:0">times are estimates.</div>`;   // no heading: the selector above already names the division (Lee, Dec 11)
   h+=`<div class="note swipe-hint" hidden>${openCol>0?'swipe right for earlier rounds and results, left for later rounds.':'swipe left for later rounds.'}</div>`;
   h+=`<div class="bwrap" data-open-col="${openCol}"><div class="bracket" style="--n1:${n1}">`;
   for(const r of div.rounds){

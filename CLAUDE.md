@@ -212,7 +212,7 @@ until the mat's next bout starts or ~10 min pass, so a viewer who glanced away s
 won; the demo audit found the card vanishing too fast; the header then reads "between bouts"
 rather than "nothing on the mats"; a followed fighter's loss showing there is fine by Lee), a "following" section (one card per followed fighter with a
 match today, or a neutral "no scheduled matches" card), then the queue of every unfought bout across both days in running order, minus
-the ones on the mats; bouts whose names are both unknown collapse into one line. Brackets: division chips, a heading naming the division,
+the ones on the mats; bouts whose names are both unknown collapse into one line. Brackets: division chips (no heading repeating the division under them; Lee, Dec 11),
 a swipe hint that hides when the bracket fits, one column per round with CSS connectors,
 opened with the last completed round fully in view at the left and the next round peeking in
 (a fully decided division opens on its final); the swipe hint keys on the same column; finished bouts link to Flo's video; slots
