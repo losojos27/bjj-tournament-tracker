@@ -6,7 +6,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { parseSchedule, parseBracket, parseDayIds, parseStreams, parseWeights, parseAges } from './parse.mjs';
+import { parseSchedule, parseBracket, parseDayIds, parseStreams, parseWeights, parseAges, isWholePage, shapeOf } from './parse.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const EVENTS = new Function(fs.readFileSync(path.join(ROOT, 'events.js'), 'utf8') + ';return EVENTS')();
@@ -36,8 +36,11 @@ await Promise.all(Array.from({ length: 4 }, async () => {
     const [c, i] = job, id = 'c' + c.id, old = prevById.get(id);
     if (old && old.done && !full) { divs[i] = old; continue; }
     try {
-      const b = parseBracket(await get(`categories/${c.id}`), { year, utcOffset: ev.utcOffset }); fetched++;
+      const html = await get(`categories/${c.id}`); if (!isWholePage(html)) throw new Error('page cut short');
+      const b = parseBracket(html, { year, utcOffset: ev.utcOffset }); fetched++;
       if (!b) { divs[i] = old || null; continue; }
+      // a division never loses rounds or fights mid-event: a smaller outline than last time is a bad read, not news
+      if (old && shapeOf(b.rounds) !== shapeOf(old.rounds) && b.rounds.reduce((n, r) => n + r.bouts.length, 0) < old.rounds.reduce((n, r) => n + r.bouts.length, 0)) throw new Error(`outline shrank from ${shapeOf(old.rounds)} to ${shapeOf(b.rounds)}`);
       const parts = c.name.split('/').map(x => x.trim());
       divs[i] = { id, name: title(c.name), sex: /female/i.test(parts[1] || '') ? 'w' : 'm', kind: 'ibjjf', size: b.size, done: b.done, rounds: b.rounds, third: null };
     } catch (e) { failed++; divs[i] = old || null; console.error(`division ${c.id}: ${e.message}`); }

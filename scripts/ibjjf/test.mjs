@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Checks the bjjcompsystem.com parsers against hand-written markup in the site's shape (no real pages or names
 // are kept in the repo). Run: node scripts/ibjjf/test.mjs
-import { parseSchedule, parseBracket, whenIso, parseDayIds, parseStreams, parseWeights, parseAges } from './parse.mjs';
+import { parseSchedule, parseBracket, whenIso, parseDayIds, parseStreams, parseWeights, parseAges, isWholePage, shapeOf } from './parse.mjs';
 let checks = 0; const ok = (c, m) => { checks++; if (!c) throw new Error('FAILED: ' + m); };
 const comp = (n, name, club, lost) => `<span class='match-card__competitor-n'>${n}</span>\n<span class='match-card__competitor-description${lost ? ' match-competitor--loser' : ''}'>\n<div class='match-card__competitor-name'>${name}</div>\n<div class='match-card__club-name'>${club}</div>\n</span>`;
 const wait = t => `<span class='match-card__child-description'>\n<div class='match-card__child-where'>${t}</div>\n<div class='match-card__child-where'>-</div>\n</span>`;
@@ -65,4 +65,10 @@ ok(w['Adult/Male/Middle'] === 175.6 && w['Master1/Female/Light Feather'] === 114
 const ag = parseAges('<table><tr><th>Year Of Birth</th><th>Age Division</th><th>Belt</th></tr><tr><td>2010</td><td>Juvenile1</td><td>Blue</td></tr><tr><td>2008 and earlier</td><td>Adult</td><td>Blue</td></tr><tr><td>1996 and earlier</td><td>Master 1</td><td>x</td></tr></table><table><tr><td>1900</td><td>Other</td></tr></table>');
 ok(ag.Juvenile1 === '2010' && ag.Adult === '2008 and earlier' && ag.Master1 === '1996 and earlier' && !ag.Other, 'years of birth by age division, from the first table only');
 ok(Object.keys(parseAges('<p>nothing</p>')).length === 0, 'no table, no ages');
+// a page cut short must be recognisable: it parses into a smaller, wrong bracket
+ok(isWholePage('<html><body>x</body></html>\n') && !isWholePage('<html><body>x') && !isWholePage(''), 'a whole page ends with its closing tag');
+ok(shapeOf(big.rounds) === 'R64:32,R32:16,R16:8,QF:4,SF:2,F:1' && shapeOf(three.rounds) === 'SF:2,F:1', 'the outline of a division');
+{ const whole = [...sub(1), ...sub(2), match(3, 15, [30, 1, 'Sat 12/12 at 11:30 AM'], wait('x'), wait('y'))], cut = whole.slice(0, 22);   // lost the end of bracket 2 and the finals bracket
+  const a = parseBracket(page(['Adult'], whole), ctx), b = parseBracket(page(['Adult'], cut), ctx);
+  ok(shapeOf(a.rounds) === 'R32:16,R16:8,QF:4,SF:2,F:1' && shapeOf(b.rounds) !== shapeOf(a.rounds), 'a cut page gives a different outline, which is how it is caught: ' + shapeOf(b.rounds)); }
 console.log(`ALL IBJJF CHECKS PASSED (${checks} checks)`);

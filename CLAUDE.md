@@ -47,7 +47,7 @@ node scripts/queue-test.js       # schedule engine on its own small fixture (Flo
 scripts/sync-loop-test.sh        # the sync loop against a local bare repo with a competing push mid-loop
 node scripts/sim/test.mjs        # the competition simulator: timeline, both fake feeds, the HTTP server (114 checks)
 node scripts/card/test.mjs       # the fight-card projection and both card syncs' parsers (35 checks)
-node scripts/ibjjf/test.mjs      # the bjjcompsystem.com parsers, on hand-written markup (24 checks)
+node scripts/ibjjf/test.mjs      # the bjjcompsystem.com parsers, on hand-written markup (27 checks)
 node scripts/ibjjf/sync.mjs      # IBJJF brackets -> data/nogiworlds2026/results.json (--full re-reads finished divisions)
 gh workflow run ibjjf-sync.yml   # loop that sync on GitHub for ~5.5 hours
 node scripts/card/acbjj-sync.mjs # ACBJJ's card page -> data/acbjj23/card.json
@@ -139,9 +139,13 @@ fights last one (Lee, Dec 11: five minutes "is not acceptable"), the browser als
 bjjcompsystem.com itself (`loadFresh()`, every 30 s, tab visible): the division on screen and
 the followed fighters' unfinished divisions, at most eight, parsed with the sync's own
 `parse.mjs` and laid over the synced data (`FRESH`, `applyFresh()`) until a newer synced file
-arrives. IBJJF caches those pages for 60 s (`cache-control: max-age=60`), so a followed
+arrives. A direct read is accepted only if the page is whole (`isWholePage()`) and its outline
+(`shapeOf()`: round names and fight counts) equals the synced division's: on Dec 11, minutes
+after this shipped, Lee's phone showed a final reading "bye / bye" in a bracket of the wrong
+shape while the synced file was clean, which is what a page cut short parses into (missing
+cards read as byes). The sync applies the same two checks. IBJJF caches those pages for 60 s (`cache-control: max-age=60`), so a followed
 fighter's result is at most about 90 s old; every other fight still waits for the sync. The
-status line reads "your brackets read just now · synced 5:24 pm". An undecided fight more than an hour past its time drops out of up next unless a
+status line reads "read just now · synced 5:24 pm" (the synced part is dropped on a phone). An undecided fight more than an hour past its time drops out of up next unless a
 followed fighter is in it (the site leaves fights that never ran undecided). With more than 24
 divisions (`MANY_DIVS`) the row of division buttons is replaced by four drop-downs, age,
 gender, belt and weight, the way IBJJF names a division (Lee, Dec 11: buttons don't work for

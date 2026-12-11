@@ -40,7 +40,7 @@
   .tab:focus-visible{outline:2px solid var(--accent-soft);outline-offset:-2px}
   main.container{padding-top:12px;padding-bottom:calc(env(safe-area-inset-bottom) + 28px)}
   .topbar .title{font-family:var(--font-heading);font-weight:650;font-size:1.05rem;letter-spacing:-.02em;white-space:nowrap}
-  .topbar .title select{font:inherit;color:inherit;background:transparent;border:0;padding:0;margin:0;max-width:52vw;text-overflow:ellipsis;-webkit-appearance:none;appearance:none;cursor:pointer;outline:none;field-sizing:content}
+  .topbar .title select{font:inherit;color:inherit;background:transparent;border:0;padding:0;margin:0;max-width:64vw;text-overflow:ellipsis;-webkit-appearance:none;appearance:none;cursor:pointer;outline:none;field-sizing:content}
   .topbar .title select:focus-visible{box-shadow:0 0 0 2px var(--accent-soft)}
   @media (max-width:480px){ .topbar .title .place.long{display:none} }   /* a long event name leaves no room for the place on a phone */
   .topbar .title .pick::after{content:" ▾";color:var(--text-muted);font-weight:400}
@@ -346,7 +346,8 @@ async function loadFresh(){
     const ctx={year:EV.days[0].slice(0,4), utcOffset:EV.utcOffset}; let ok=0;
     await Promise.all(freshWanted().map(async d=>{ const at=Date.now();
       const r=await fetch(`https://www.bjjcompsystem.com/tournaments/${EV.ibjjf}/categories/${encodeURIComponent(String(d.id).replace(/^c/,''))}`); if(!r.ok) throw new Error('HTTP '+r.status);
-      const b=ibjjfParse.parseBracket(await r.text(),ctx); if(!b) return;
+      const html=await r.text(); if(!ibjjfParse.isWholePage(html)) return;   // cut short: keep what we have
+      const b=ibjjfParse.parseBracket(html,ctx); if(!b||ibjjfParse.shapeOf(b.rounds)!==ibjjfParse.shapeOf(d.rounds)) return;   // a re-read may change results, names and times, never the bracket's outline
       FRESH.set(d.id,{at,rounds:b.rounds,done:b.done}); ok++; }));
     if(ok){ applyFresh(); freshAt=Date.now(); } freshErr=false;
   }catch(e){ freshErr=true; }
@@ -803,8 +804,8 @@ function renderStatus(){
   const n=liveInProgress().length, lingering=n?0:matCards().length;   // the section below shows finished cards for a while; say so rather than "nothing"
   const liveTxt = liveState==='none' ? '' : liveState==='ok' ? (n?`<b>${n===1?'1 bout':n+' bouts'} on the mats</b>`:lingering?'between bouts':'nothing on the mats') : liveState==='bad' ? `<span class="bad">live feed lost</span>` : `live feed off`;
   const simTxt = SIMULATED ? `<span class="bad">${DEMO?'demo':'simulation'}${simSpeed()!==1?' ×'+simSpeed():''}${DATA&&DATA.sim&&DATA.sim.paused?' paused':''}</span> · ` : '';   // never mistakable for the real thing
-  const freshTxt = IBJJF&&freshAt ? `your brackets read ${ago(freshAt)}${freshErr?' <span class="bad">(retrying)</span>':''} · ` : '';
-  s.innerHTML = liveState==='none' ? `${freshTxt}${dataTxt}${stale}` : `${simTxt}${liveTxt}${stale}<span class="sync"> · ${dataTxt}</span>`;
+  const freshTxt = IBJJF&&freshAt ? `read ${ago(freshAt)}${freshErr?' <span class="bad">(retrying)</span>':''}` : '';   // short: it has to fit beside the title on a phone
+  s.innerHTML = liveState==='none' ? (freshTxt ? `${freshTxt}${stale}<span class="sync"> · ${dataTxt}</span>` : `${dataTxt}${stale}`) : `${simTxt}${liveTxt}${stale}<span class="sync"> · ${dataTxt}</span>`;
 }
 // a bracket redraw into `root`: keep where the bracket and the chip row were scrolled to (keepX/keepC from before the
 // redraw, -1 for a fresh open), then place a fresh open on the last completed round with the next one peeking in

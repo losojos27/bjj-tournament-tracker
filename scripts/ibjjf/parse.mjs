@@ -69,6 +69,12 @@ function competitor(chunk) {
   return { p: { name: un(name), seed, team: un((chunk.match(/match-card__club-name'>([^<]*)/) || [])[1]) }, lost: /match-competitor--loser/.test(chunk) };
 }
 
+// A page that arrived cut short parses into a smaller, wrong bracket (missing cards read as byes), so callers check
+// this first and keep what they had.
+export function isWholePage(html) { return /<\/html>\s*$/i.test(String(html || '')); }
+// the outline of a parsed division, for telling a sound re-read from a damaged one: "R32:16,R16:8,QF:4,SF:2,F:1"
+export function shapeOf(rounds) { return (rounds || []).map(r => `${r.name}:${r.bouts.length}`).join(','); }
+
 // one division page -> {name, rounds:[{name,bouts}], size, done}. `ctx`: {year, utcOffset}
 export function parseBracket(html, ctx) {
   const labels = [...html.matchAll(/<span class='category-title__label[^']*'>([\s\S]*?)<\/span>/g)].map(m => un(m[1].replace(/<[^>]+>/g, '')));
