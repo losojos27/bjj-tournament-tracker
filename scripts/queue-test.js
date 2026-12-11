@@ -1,6 +1,6 @@
 // Headless test of the schedule engine (queue()) in index.html.
 // Run: node scripts/queue-test.js   — exits non-zero on the first failed check.
-// Uses its own small bracket, not data/results.json, so it stays meaningful after the event.
+// Uses its own small bracket, not a live results file, so it stays meaningful after the event.
 const fs=require('fs'); const path=require('path');
 const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
 const m=html.match(/<script id="app">([\s\S]*?)<\/script>/g);

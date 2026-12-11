@@ -36,6 +36,9 @@
   .tab:focus-visible{outline:2px solid var(--accent-soft);outline-offset:-2px}
   main.container{padding-top:12px;padding-bottom:calc(env(safe-area-inset-bottom) + 28px)}
   .topbar .title{font-family:var(--font-heading);font-weight:650;font-size:1.05rem;letter-spacing:-.02em;white-space:nowrap}
+  .topbar .title select{font:inherit;color:inherit;background:transparent;border:0;padding:0;margin:0;max-width:52vw;text-overflow:ellipsis;-webkit-appearance:none;appearance:none;cursor:pointer;outline:none;field-sizing:content}
+  .topbar .title select:focus-visible{box-shadow:0 0 0 2px var(--accent-soft)}
+  .topbar .title .pick::after{content:" ▾";color:var(--text-muted);font-weight:400}
   .status{flex:1;min-width:0;font-size:var(--fs-eyebrow);color:var(--text-muted);text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .status .bad,.bad-note{color:var(--cue-warning)}
   .section-title{font-size:var(--fs-meta);font-weight:600;color:var(--text-muted);margin:18px 0 8px}
@@ -83,7 +86,7 @@
 <body>
 <header class="top">
   <div class="container topbar">
-    <div class="title">ACBJJ 23 <span class="muted">Rio de Janeiro</span></div>
+    <div class="title" id="title">ACBJJ 23 <span class="muted">Rio de Janeiro</span></div>
     <div class="status" id="status"></div>
   </div>
   <nav class="container tabs" aria-label="sections">
@@ -94,6 +97,16 @@
 <main id="main" class="container"><div class="panel">loading the card…</div></main>
 <div class="toast" id="toast"></div>
 <script src="../field-manual-theme/theme.js" data-key="bjjTracker.theme"></script>
+<script src="../events.js"></script>
+<script>
+// the event picker, shared with the bracket page: a bracket event is remembered and opened there; this card is not
+(function(){ if(typeof EVENTS==='undefined'||EVENTS.length<2) return; var t=document.getElementById('title'), sel=document.createElement('select'), wrap=document.createElement('span');
+  sel.id='evpick'; sel.setAttribute('aria-label','event'); wrap.className='pick';
+  EVENTS.forEach(function(e){ var o=document.createElement('option'); o.value=e.id; o.textContent=e.title; o.selected=e.id==='acbjj23'; sel.appendChild(o); });
+  sel.addEventListener('change',function(){ var e=EVENTS.find(function(x){ return x.id===sel.value; }); if(!e||e.id==='acbjj23') return;
+    if(e.href){ location.href='../'+e.href; return; } try{ localStorage.setItem('bjjTracker.event',e.id); }catch(x){} location.href='../?event='+encodeURIComponent(e.id); });
+  wrap.appendChild(sel); t.textContent=''; t.appendChild(wrap); })();
+</script>
 
 <script type="module" id="app">
 // ---------- sources ----------

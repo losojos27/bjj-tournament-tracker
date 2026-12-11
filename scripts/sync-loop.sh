@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Runs the FloArena sync repeatedly, committing and pushing data/results.json when it changes.
+# Runs a sync repeatedly, committing and pushing the file it writes when that changes.
 # Every pass starts from origin/main so a push from anywhere else can never wedge the loop.
 #   SYNC_PASSES  how many passes (default 66)      SYNC_SLEEP  seconds between passes (default 300)
-#   SYNC_CMD     the sync command (default: node scripts/sync.mjs)   SYNC_FILE  the file it writes (default: data/results.json)
+#   SYNC_CMD     the sync command (default: node scripts/sync.mjs)   SYNC_FILE  the file it writes (default: data/adcc2026/results.json)
 #   SYNC_BRANCH  branch to push to (default: main)
 set -u
-PASSES="${SYNC_PASSES:-66}"; SLEEP="${SYNC_SLEEP:-300}"; CMD="${SYNC_CMD:-node scripts/sync.mjs}"; FILE="${SYNC_FILE:-data/results.json}"; BRANCH="${SYNC_BRANCH:-main}"
+PASSES="${SYNC_PASSES:-66}"; SLEEP="${SYNC_SLEEP:-300}"; CMD="${SYNC_CMD:-node scripts/sync.mjs}"; FILE="${SYNC_FILE:-data/adcc2026/results.json}"; BRANCH="${SYNC_BRANCH:-main}"
 pushed=0
 for i in $(seq 1 "$PASSES"); do
   git fetch -q origin "$BRANCH" && git reset -q --hard "origin/$BRANCH" || echo "::warning::could not reset to origin/$BRANCH on pass $i"

@@ -40,7 +40,7 @@
   .tab:focus-visible{outline:2px solid var(--accent-soft);outline-offset:-2px}
   main.container{padding-top:12px;padding-bottom:calc(env(safe-area-inset-bottom) + 28px)}
   .topbar .title{font-family:var(--font-heading);font-weight:650;font-size:1.05rem;letter-spacing:-.02em;white-space:nowrap}
-  .topbar .title select{font:inherit;color:inherit;background:transparent;border:0;padding:0;margin:0;max-width:52vw;text-overflow:ellipsis;-webkit-appearance:none;appearance:none;cursor:pointer;outline:none}
+  .topbar .title select{font:inherit;color:inherit;background:transparent;border:0;padding:0;margin:0;max-width:52vw;text-overflow:ellipsis;-webkit-appearance:none;appearance:none;cursor:pointer;outline:none;field-sizing:content}
   .topbar .title select:focus-visible{box-shadow:0 0 0 2px var(--accent-soft)}
   .topbar .title .pick::after{content:" ▾";color:var(--text-muted);font-weight:400}
   .status{flex:1;min-width:0;font-size:var(--fs-eyebrow);color:var(--text-muted);text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -188,15 +188,17 @@
 
 <script id="app">
 // ---------- sources ----------
-// Bracket + results: data/results.json, written by scripts/sync.mjs from FloArena's bout endpoints
+// Bracket + results: the event record's `data` file, written by scripts/sync.mjs from FloArena's bout endpoints
 // (a GitHub Actions cron reruns it every few minutes). Live mats: FloArena's public Firebase feed,
 // polled straight from the browser. Both are read-only; nothing is entered by hand.
 // Which event: ?event=<id>, else the one this browser picked last, else the first in events.js (so the shared
 // bare link keeps opening ADCC for anyone who never picked). ?demo and ?sim always mean the first event.
 const QS = new URLSearchParams(location.search);
-const EV = (()=>{ const first=EVENTS[0]; if(QS.has('demo')||QS.has('sim')) return first;
-  let id=QS.get('event'); if(!id){ try{ id=localStorage.getItem('bjjTracker.event'); }catch(e){} }
-  return EVENTS.find(e=>e.id===id)||first; })();
+// A record with `href` is an event with its own page (a fight card); asking for it here goes there.
+const EV = (()=>{ const mine=EVENTS.filter(e=>!e.href), first=mine[0]; if(QS.has('demo')||QS.has('sim')) return first;
+  let id=QS.get('event'); const away=id&&EVENTS.find(e=>e.id===id&&e.href); if(away&&location.replace) location.replace(away.href);
+  if(!id){ try{ id=localStorage.getItem('bjjTracker.event'); }catch(e){} }
+  return mine.find(e=>e.id===id)||first; })();
 const FLO = EV.source==='floarena', IBJJF = EV.source==='ibjjf';
 const EVENT = EV.flo||EV.id;
 // Simulation (scripts/sim/server.mjs): only with ?sim AND only when the page is served from this machine or a
@@ -213,7 +215,7 @@ const LIVE_URL = SIM ? 'sim/mats.json' : FLO ? `https://floarena.firebaseio.com/
 // a simulation runs many event-seconds per wall second; every projected duration is divided by this
 const simSpeed = () => (SIMULATED && DATA && DATA.sim && DATA.sim.speed > 0) ? DATA.sim.speed : 1;
 // what the page says its data is: one place, so demo mode never claims to be live anywhere
-const SOURCE = DEMO ? { name:'replayed from ADCC 2026', cue:'replay', note:'this is a replay of ADCC 2026 from its real results, mats and finish times; nothing here is live.' }
+const SOURCE = DEMO ? { name:'replayed from '+EV.title, cue:'replay', note:`this is a replay of ${EV.title} from its real results, mats and finish times; nothing here is live.` }
          : IBJJF ? { name:'IBJJF', cue:'', note:null, site:'IBJJF (bjjcompsystem.com)' }
                     : { name:'FloArena live', cue:'live', note:null, site:'FloArena' };
 const ROUND_LABEL={R128:'round of 128',R64:'round of 64',R32:'round of 32',R16:'round of 16',QF:'quarterfinal',SF:'semifinal',F:'final','3':'3rd place'};
@@ -228,29 +230,10 @@ const wide=()=>!!(window.matchMedia&&window.matchMedia('(min-width:1000px)').mat
 const quiet=()=>DATA&&((tab==='settings'&&!wide())||(document.activeElement&&['demoSpeed','divq','evpick'].includes(document.activeElement.id))); // don't re-render under the user's fingers: Settings (on a phone; wide mode refreshes only the column), or an open speed drop-down
 function refresh(){ if(quiet()) renderStatus(); else if(wide()&&tab==='settings'&&$('#prail')){ renderStatus(); renderRail(); } else render(); }   // what the polls call
 
-// Schedule blocks: the assumed order each day runs in, used only until FloArena publishes its own. `kind` matches results.json divisions.
-const DEFAULT_BLOCKS = [
-  {id:'m-R16', label:"men round of 16",   kind:'pro', sex:'m', round:'R16', day:1},
-  {id:'w-QF',  label:"women quarterfinals",  kind:'pro', sex:'w', round:'QF',  day:1},
-  {id:'m-QF',  label:"men quarterfinals",    kind:'pro', sex:'m', round:'QF',  day:1},
-  {id:'m-SF',  label:"men semifinals",    kind:'pro', sex:'m', round:'SF',  day:2},
-  {id:'w-SF',  label:"women semifinals",  kind:'pro', sex:'w', round:'SF',  day:2},
-  {id:'abs-R16',label:"absolute round of 16",kind:'abs', round:'R16', day:2},
-  {id:'abs-QF',label:"absolute quarterfinals",kind:'abs', round:'QF',  day:2},
-  {id:'w-3',   label:"women 3rd", kind:'pro', sex:'w', round:'3',   day:2},
-  {id:'m-3',   label:"men 3rd",   kind:'pro', sex:'m', round:'3',   day:2},
-  {id:'abs-SF',label:"absolute semifinals",kind:'abs', round:'SF',  day:2},
-  {id:'w-F',   label:"women final",   kind:'pro', sex:'w', round:'F',   day:2},
-  {id:'m-F',   label:"men final",     kind:'pro', sex:'m', round:'F',   day:2},
-  {id:'abs-3', label:"absolute 3rd",kind:'abs', round:'3',  day:2},
-  {id:'abs-F', label:"absolute final",kind:'abs', round:'F',   day:2},
-  {id:'sf-F',  label:"super fights",kind:'sf', round:'F',  day:2},
-];
-
 const DEFAULT = {
   follow:[],
   // projection defaults (no UI: the live feed and Flo's published order override them as the day runs)
-  mats:3, start1:'11:00', start2:'11:00',
+  mats:EV.mats||3, start1:(EV.starts||[])[0]||'11:00', start2:(EV.starts||[])[1]||'11:00',
   breakUntil:'',                   // 'HH:MM' local: an intermission the feeds can't know about; ignored once past or once a bout is live
   dur:{R32:12, R16:12, QF:20, SF:20, '3':20, F:30},
   bracketDiv:null,                 // division shown on the Brackets tab
@@ -297,7 +280,7 @@ let demoLoading=null;
 function demoReady(){ return demoLoading || (demoLoading=demoInit().catch(e=>{ demoLoading=null; throw e; })); }   // the two loaders start together; initialise once
 async function demoInit(){
   const core=await import('./scripts/sim/core.mjs');
-  const r=await fetch('scripts/sim/adcc-2026-final.json'); if(!r.ok) throw new Error('HTTP '+r.status);
+  const r=await fetch(EV.demo); if(!r.ok) throw new Error('HTTP '+r.status);
   const final=await r.json(), tl=core.buildTimeline(final), q=new URLSearchParams(location.search);
   let saved=null; try{ const o=JSON.parse(sessionStorage.getItem(DEMO_KEY)||'null'); if(o&&o.q===location.search) saved=o.state; }catch(e){}   // a reload continues; a different link starts fresh
   const from=q.get('from')||'SF', speed=Math.min(1000,Math.max(1,+q.get('speed')||DEMO_SPEEDS.default));
@@ -389,7 +372,7 @@ function allMatches(block){
 function localDate(){ const d=new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
 const DAY_DATES=Object.fromEntries(EV.days.map((d,i)=>[i+1,d]));
 function dayStart(d){ const t=(d===1?S.start1:S.start2).split(':'); const [y,mo,da]=DAY_DATES[d].split('-').map(Number); return new Date(y,mo-1,da,+t[0]||11,+t[1]||0,0,0); }
-function blocks(){ return DEFAULT_BLOCKS; }
+function blocks(){ return EV.blocks||[]; }   // the assumed running order, from the event record; none means only the source's own order is used
 function breakEnd(){ const m=String(S.breakUntil||'').match(/^(\d{1,2}):(\d{2})$/); if(!m) return null; const d=new Date(); d.setHours(+m[1],+m[2],0,0); return d.getTime()>Date.now()?d:null; }
 function clockSecs(c){ const m=String(c||'').match(/(\d+):(\d+)/); return m? (+m[1])*60+(+m[2]) : 0; }
 function liveInProgress(){ const cut=Date.now()-3*3600e3; return Object.values(LIVE).filter(l=>!l.over&&l.updated>cut).sort((a,b)=>a.matIdx-b.matIdx); }
@@ -436,11 +419,11 @@ function queue(){
   // mats in use: the ones FloArena lists bouts for plus any with a live bout; otherwise every mat up to the configured count (or a live bout's mat)
   const active = floOrder ? [...new Set([...upMats.map(m=>m.idx), ...inProg.map(l=>l.matIdx)])].sort((a,b)=>a-b) : mats.map((_,k)=>k);
   const out=[], placed=new Set();
-  // ADCC pauses ~30 min after the last semifinal before the 3rd-place bouts (Lee, Sept 13). Applied once, at the
+  // An event record's gap3 (ADCC: 30) is a pause after the last semifinal before the 3rd-place bouts (Lee, Sept 13). Applied once, at the
   // first 3rd-place bout placed after a semifinal in this projection; every mat waits for the latest one to finish.
   // anything Flo says beats the assumption: a live 3rd-place/final bout, or a recorded 3rd-place result, means no gap
-  let sawEarlier=false, gapDone = inProg.some(l=>/3rd|final/i.test(l.round||'')) || divs().some(d=>d.third&&d.third.w!==null&&d.third.w!==undefined);
-  const INTERMISSION=30*60000/simSpeed();
+  let sawEarlier=false, gapDone = !EV.gap3 || inProg.some(l=>/3rd|final/i.test(l.round||'')) || divs().some(d=>d.third&&d.third.w!==null&&d.third.w!==undefined);
+  const INTERMISSION=(EV.gap3||0)*60000/simSpeed();
   const gapBefore=mo=>{ if(mo.rName==='3'&&sawEarlier&&!gapDone){ const t=Math.max(...mats)+INTERMISSION; for(let k=0;k<mats.length;k++) mats[k]=t; gapDone=true; } if(mo.rName!=='3'&&mo.rName!=='F') sawEarlier=true; };
   const place=(mo,mi)=>{ gapBefore(mo); if(mo.rName==='3'&&gapDone) { mi=active[0]; for(const k of active) if(mats[k]<mats[mi]) mi=k; } mo.at=new Date(mats[mi]); mo.mat=mi+1; mats[mi]+=(S.dur[mo.rName]||12)*60000/simSpeed(); out.push(mo); placed.add(mo.key); };
   const onMat=mo=>{ const l=mo.live; if(l&&!l.over&&inProg.includes(l)){ if(mo.rName!=='3'&&mo.rName!=='F') sawEarlier=true; mo.at=new Date(); mo.mat=l.matIdx+1; mo.onMat=true; out.push(mo); placed.add(mo.key); return true; } return false; };
@@ -523,7 +506,7 @@ function renderNext({followLast=false}={}){   // followLast: the wide column put
   const dayDone=!q.length && (IBJJF ? divs().length>0 : blocks().some(b=>allMatches(b).length) && blocks().every(b=>allMatches(b).every(mo=>mo.w!==null)));
   let h='';
   if(DEMO){ const c=demo.clock, sp=c?c.speed:simSpeed(); const opts=[...new Set([...DEMO_SPEEDS.list, sp])].sort((a,b)=>a-b);
-    h=`<div class="panel quiet demo-bar"><div>this is a demo: a replay of ADCC 2026, not a live event. two fighters are followed as an example; change them, or jump to a round, in settings.</div>
+    h=`<div class="panel quiet demo-bar"><div>this is a demo: a replay of ${esc(EV.title)}, not a live event. two fighters are followed as an example; change them, or jump to a round, in settings.</div>
       <div class="demo-ctl"><button type="button" class="chip small" data-demo="pause">${c&&c.paused?'resume':'pause'}</button>
       <label for="demoSpeed">speed</label><select id="demoSpeed" class="field">${opts.map(x=>`<option value="${x}" ${x===sp?'selected':''}>×${x}${x===1?' (real time)':''}</option>`).join('')}</select></div></div>`; }
   h+=dayDone?'':IBJJF?`<div class="topline"><span class="note" style="margin:0">${q.length} fights to go · times are IBJJF’s estimates, shown in your time zone</span></div>`:`<div class="topline"><span class="note" style="margin:0">${matsInUse} mat${matsInUse===1?'':'s'}${floOrder?'':' (a guess)'} · times are estimates${DEMO?' · '+SOURCE.name:mode==='live'?' · following the live feed':mode==='break'?' · break until '+fmt(breakEnd()):''}${floOrder&&!DEMO?' · order from FloArena':''}</span></div>`;
@@ -614,17 +597,17 @@ function box(mo){
   const fol=isFollow(mo.a)||isFollow(mo.b);
   return `<div class="bx ${fol?'fol':''}"><div class="meta">${meta}</div>${pName(mo.a,mo,0)}${pName(mo.b,mo,1)}</div>`;
 }
-// division chips. An event with hundreds of divisions gets a search box instead of one endless row: with nothing
-// typed the row holds the shown division and the ones your followed fighters are in.
-const MANY_DIVS=24, CHIP_MAX=40;
+// division chips. An event with hundreds of divisions also gets a search box that narrows the row; with nothing
+// typed the row is every division, the followed fighters' ones first.
+const MANY_DIVS=24;
 function divHay(d){ return d._hay||(d._hay=fold([d.name,...d.rounds.flatMap(r=>r.bouts.flatMap(b=>[b.a&&b.a.name,b.b&&b.b.name]))].filter(Boolean).join(' | '))); }
 function fold(s){ return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(); }
 function chipsHtml(div){
   let ds=divs(), more=0;
   if(ds.length>MANY_DIVS){ const words=fold(S.divq).split(/\s+/).filter(Boolean);
-    const all = words.length ? ds.filter(d=>{ const h=divHay(d); return words.every(w=>h.includes(w)); })
-                             : ds.filter(d=>d.id===div.id||d.rounds.some(r=>r.bouts.some(b=>isFollow(b.a)||isFollow(b.b))));
-    more=Math.max(0,all.length-CHIP_MAX); ds=all.slice(0,CHIP_MAX);
+    const mine=d=>d.rounds.some(r=>r.bouts.some(b=>isFollow(b.a)||isFollow(b.b)));
+    ds = words.length ? ds.filter(d=>{ const h=divHay(d); return words.every(w=>h.includes(w)); })
+                      : [...ds.filter(mine), ...ds.filter(d=>!mine(d))];   // nothing typed: every division, followed fighters' first
     if(!ds.length) return `<span class="note" style="margin:0">no division or fighter matches.</span>`; }
   return ds.map(d=>{ const rn=rounds(d); const c=winnerOf(d,rn[rn.length-1],0); return `<button type="button" data-bdiv="${esc(d.id)}" class="chip ${d.id===div.id?'active':''}">${esc(d.name)}${c!==null&&c>=0?' 🥇':''}</button>`; }).join('')+(more?`<span class="note" style="margin:0;flex:0 0 auto;align-self:center">${more} more: keep typing</span>`:'');
 }
@@ -632,7 +615,7 @@ function renderBrackets(){
   const ds=divs(); const div=currentDiv(); if(!div) return `<div class="panel">no bracket data yet.</div>`;
   PROJ=new Map(queue().list.map(mo=>[mo.key,mo]));
   const many=ds.length>MANY_DIVS;
-  let h=(many?`<input class="field" id="divq" value="${esc(S.divq||'')}" placeholder="find a division or a fighter: adult black middle" aria-label="find a division" autocomplete="off" autocapitalize="off" style="margin-bottom:8px">`:'')+`<div class="chips" id="chipbox">${chipsHtml(div)}</div>`;
+  let h=(many?`<input class="field" id="divq" value="${esc(S.divq||'')}" placeholder="${ds.length} divisions. type to narrow: adult black middle, or a name" aria-label="find a division" autocomplete="off" autocapitalize="off" style="margin-bottom:8px">`:'')+`<div class="chips" id="chipbox">${chipsHtml(div)}</div>`;
   const n1=div.rounds[0].bouts.length;
   let firstOpen=div.rounds.findIndex(r=>r.bouts.some((b,m)=>winnerOf(div,r.name,m)===null)); if(firstOpen<0) firstOpen=div.rounds.length;   // all decided: the final is the last completed round
   const openCol=Math.max(0,firstOpen-1);   // the column a fresh open scrolls to (see render()); the hint must agree with it
@@ -775,7 +758,8 @@ $('#main').addEventListener('click',e=>{
 });
 // typing in the division search redraws only the chip row, so the box keeps its focus
 $('#main').addEventListener('input',e=>{ if(e.target.id!=='divq') return; S.divq=e.target.value; save(); const c=$('#chipbox'), d=currentDiv(); if(c&&d){ c.innerHTML=chipsHtml(d); c.scrollLeft=0; } });
-function pickEvent(id){ if(id===EV.id) return; try{ localStorage.setItem('bjjTracker.event',id); }catch(e){} location.href='./?event='+encodeURIComponent(id); }
+function pickEvent(id){ if(id===EV.id) return; const e=EVENTS.find(x=>x.id===id); if(!e) return; if(e.href){ location.href=e.href; return; }   // a card page isn't remembered: the bare link must always land on a bracket event
+  try{ localStorage.setItem('bjjTracker.event',id); }catch(e){} location.href='./?event='+encodeURIComponent(id); }
 function renderTitle(){ const t=$('#title'); if(!t) return; document.title=`${EV.title} — ${EV.place}`;
   t.innerHTML = EVENTS.length>1&&!SIMULATED ? `<span class="pick"><select id="evpick" aria-label="event">${EVENTS.map(e=>`<option value="${esc(e.id)}" ${e.id===EV.id?'selected':''}>${esc(e.title)}</option>`).join('')}</select></span>` : `${esc(EV.title)} <span class="muted">${esc(EV.place)}</span>`;
   const sel=$('#evpick'); if(sel&&sel.addEventListener) sel.addEventListener('change',()=>pickEvent(sel.value)); }

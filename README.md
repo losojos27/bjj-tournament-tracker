@@ -23,7 +23,7 @@ off Smoothcomp's bracket pages in a browser and recorded with `scripts/card/reco
 
 ## How it stays live
 - `scripts/sync.mjs` pulls every division's bouts from FloArena's JSON endpoints and writes
-  `data/results.json`. A GitHub Actions workflow (`.github/workflows/sync.yml`) runs
+  `data/adcc2026/results.json`. A GitHub Actions workflow (`.github/workflows/sync.yml`) runs
   `scripts/sync-loop.sh`, which syncs every 5 minutes for about five hours per run and commits
   when something changed; GitHub Pages redeploys on push.
 - The page also polls FloArena's public Firebase feed (`/<event>/mats.json`) every 15 s for
@@ -34,7 +34,7 @@ off Smoothcomp's bracket pages in a browser and recorded with `scripts/card/reco
 
 ## Run it yourself
 ```
-node scripts/sync.mjs          # refresh data/results.json
+node scripts/sync.mjs          # refresh data/adcc2026/results.json
 node scripts/queue-test.js     # check the schedule engine
 scripts/sync-loop-test.sh      # check the sync loop survives a competing push
 node scripts/sim/server.mjs    # replay ADCC 2026 as a live event: http://localhost:8766 (controls at /sim/)
@@ -52,7 +52,7 @@ No build step, no dependencies (Node 18+ for the sync script). Serve over HTTP; 
 | `events.js` | The events the picker offers, one record each. |
 | `scripts/ibjjf/` | IBJJF (bjjcompsystem.com) → results.json: parsers, sync, tests. `.github/workflows/ibjjf-sync.yml` loops it. |
 | `field-manual-theme/` | The visual theme (tokens, primitives, JetBrains Mono, light/dark toggle). |
-| `data/results.json` | Current bracket state from FloArena (written by the sync). |
+| `data/<event>/results.json` | Bracket state per event (written by that event's sync). |
 | `scripts/sync.mjs` | FloArena → results.json. |
 | `scripts/queue-test.js` | Headless test of the schedule engine. |
 | `scripts/sync-loop.sh` | The loop the workflow runs: reset, sync, commit, push, sleep. |

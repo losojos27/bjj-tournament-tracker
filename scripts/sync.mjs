@@ -1,13 +1,17 @@
 #!/usr/bin/env node
-// Pulls the current bracket state for ADCC 2026 from FloArena and writes data/results.json.
-// No dependencies. Run: node scripts/sync.mjs
+// Pulls the current bracket state for a FloArena event from events.js and writes that record's `data` file.
+// No dependencies. Run: node scripts/sync.mjs [eventId]   (default: the first FloArena event)
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const EVENT = '52703b65-bade-46e2-9ce2-399dd32d93e4';
+const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
+const EVENTS = new Function(fs.readFileSync(path.join(ROOT, 'events.js'), 'utf8') + ';return EVENTS')();
+const ev = EVENTS.find(e => e.source === 'floarena' && (!process.argv[2] || e.id === process.argv[2]));
+if (!ev) { console.error('not a FloArena event: ' + process.argv[2]); process.exit(1); }
+const EVENT = ev.flo;
 const BASE = 'https://arena.flograppling.com';
-const OUT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'data', 'results.json');
+const OUT = path.join(ROOT, ev.data);
 const H = { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'User-Agent': 'adcc-tracker-sync' };
 
 async function get(p) {
@@ -121,7 +125,7 @@ const out = { updated: new Date().toISOString(), event: { id: EVENT, name: info.
 const json = JSON.stringify(out, null, 1);
 const prev = fs.existsSync(OUT) ? fs.readFileSync(OUT, 'utf8') : '';
 const changed = prev.replace(/"updated": "[^"]+"/, '') !== json.replace(/"updated": "[^"]+"/, '');
-if (changed || !prev) fs.writeFileSync(OUT, json);
+if (changed || !prev) { fs.mkdirSync(path.dirname(OUT), { recursive: true }); fs.writeFileSync(OUT, json); }
 let done = 0, total = 0;
 for (const d of divs) for (const r of d.rounds) for (const b of r.bouts) { total++; if (b.w !== null) done++; }
 console.log(`${changed ? 'updated' : 'no change'}: ${divs.length} divisions, ${done}/${total} bouts decided, upcoming on ${mats.filter(m => m.upcoming.length).length} mats`);

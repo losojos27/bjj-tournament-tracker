@@ -42,7 +42,7 @@ an unattended process run through an event without a test that simulates the fai
 ## Commands
 
 ```
-node scripts/sync.mjs            # FloArena -> data/results.json (Node 18+, no deps)
+node scripts/sync.mjs            # FloArena -> data/adcc2026/results.json (Node 18+, no deps; optional event id)
 node scripts/queue-test.js       # schedule engine on its own small fixture (Flo lists, live bouts, DQs)
 scripts/sync-loop-test.sh        # the sync loop against a local bare repo with a competing push mid-loop
 node scripts/sim/test.mjs        # the competition simulator: timeline, both fake feeds, the HTTP server (114 checks)
@@ -88,7 +88,7 @@ and the phone path can be forced from the console with
 Deploy is `git push` to `main`; GitHub Pages redeploys in about a minute at the custom domain.
 The artifact snapshot (v32) predates the demo, the SEEN memory and the wide layout; if it is
 ever republished, run the build script, then publish `dist/artifact.html` with
-`data/results.json` and `events.js` attached (plus `field-manual-theme/theme.css`, `theme.js`, and both woff2
+`data/adcc2026/results.json` and `events.js` attached (plus `field-manual-theme/theme.css`, `theme.js`, and both woff2
 fonts the first time or whenever the theme changes). The live page is what gets shared now.
 
 ## Architecture
@@ -100,9 +100,14 @@ per event (id, title, place, `source`, data path, `days`, localStorage key `stor
 browser last picked (`bjjTracker.event`, written only by the picker), else the first record, so
 the shared bare link still opens ADCC for anyone who never picked. `?demo` and `?sim` always
 mean the first record. The picker is a native `<select>` in the header title plus chips in
-Settings; each event has its own `S` (follow list). `FLO`/`IBJJF` gate what differs. Not moved
-into the record yet: ADCC's `DEFAULT_BLOCKS`, start times and the 30-minute rule (still code in
-`index.html`, used only when `FLO`), the Flo guid inside `scripts/sync.mjs`, and the card page.
+Settings; each event has its own `S` (follow list). `FLO`/`IBJJF` gate what differs.
+A Flo record also carries what used to be constants in the page: `blocks` (the assumed running
+order), `starts`, `mats`, `gap3` (minutes before 3rd place; absent means no such pause) and
+`demo` (the replay fixture). A Flo event with no `blocks` runs on Flo's published order alone.
+`scripts/sync.mjs [eventId]` takes the guid and output path from the record. A record with
+`href` (ACBJJ 23, source `card`) has its own page: the picker links to it, `?event=acbjj23` on
+the bracket page redirects there, it is never remembered as the picked event, and
+`acbjj23/index.html` loads `../events.js` for the same picker.
 
 **IBJJF events (`scripts/ibjjf/`, Dec 11).** `sync.mjs` reads bjjcompsystem.com's schedule
 page and one page per division (`parse.mjs`, pure; page layout in `docs/ibjjf-data-sources.md`)
@@ -119,15 +124,15 @@ time and mat, nothing projected, no intermission rule. `slot()` shows `aWait`/`b
 (`liveState` `'none'`), so no mat cards and no live results; the status line is just the sync
 time. An undecided fight more than an hour past its time drops out of up next unless a
 followed fighter is in it (the site leaves fights that never ran undecided). With more than 24
-divisions the chip row becomes a search box (`#divq`, matches division and fighter names,
-accents ignored) whose empty state shows the current division and the followed fighters'
-divisions. No flags when `team` is a club; a follow entry matches a club name. Follow matching
+divisions the chip row gains a search box (`#divq`, matches division and fighter names,
+accents ignored); with nothing typed the row is every division, followed fighters' first
+(Lee, Dec 11: hiding the rest behind the search read as missing divisions). No flags when `team` is a club; a follow entry matches a club name. Follow matching
 ignores accents everywhere (`fold()`). `fmt()` puts the weekday on a time that isn't today.
 The results file is about 1.5 MB (170 KB gzipped) and the page polls it every 2 minutes.
 
 Three layers, all read-only:
 
-1. **`scripts/sync.mjs` → `data/results.json`.** Pulls every bout from FloArena's JSON and
+1. **`scripts/sync.mjs` → `data/adcc2026/results.json`** (the path is the event record's `data`). Pulls every bout from FloArena's JSON and
    normalizes it: `divs[]` each with `rounds[]` (`R16`/`QF`/`SF`/`F`) of bouts
    `{n, a, b, w, decided, result, winType, mat, video}` plus a `third` bout, and `mats[]` with
    Flo's per-mat `upcoming` lists when published. `w` is `0` (top/`a` won), `1`, or `null`.
@@ -138,9 +143,9 @@ Three layers, all read-only:
    `scripts/sync-loop.sh`: reset to origin/main, sync, commit-on-change, push, sleep 300, for
    ~5.5 hours (66 passes) under a concurrency group, so one fire covers a competition day.
    `gh workflow run sync.yml` starts a loop by hand. The reset-to-origin step exists because on
-   Sept 13 a hand commit of `data/results.json` made the loop's rebase conflict and every pass
+   Sept 13 a hand commit of the results file made the loop's rebase conflict and every pass
    after that failed silently for two hours while the run showed "in progress".
-   **Never commit `data/results.json` from a workstation while a loop is running**; only the
+   **Never commit a results file from a workstation while its loop is running**; only the
    loop writes it. `SYNC_STRICT=1` makes an unparseable Flo order a warning in the log.
 2. **Browser polling in `index.html`.** `results.json` every 60 s, and FloArena's public
    Firebase `mats.json` every 15 s for the bout on each mat (clock, score, `isMatchOver`,
@@ -152,7 +157,7 @@ Three layers, all read-only:
    future and nothing is live),
    chosen bracket division. `S.v` is a schema version; bump it and extend the migration in
    `loadState()` when the shape changes. Start times (`DEFAULT`) and block order
-   (`DEFAULT_BLOCKS`) are code defaults with no UI.
+   (the record's `starts` and `blocks`) come from `events.js` with no UI.
 
 **Results.** `winnerInfo()` precedence: FloArena → live feed (`isMatchOver` + `winner`). The live
 feed holds only each mat's current bout, so a finish seen there is remembered (`SEEN`, persisted
@@ -166,7 +171,7 @@ winners only when Flo hasn't filled the slot. That is what makes odd brackets wo
 bout #39 was a double DQ and Flo slotted the loser of #37 into the QF. Don't add hand-coded
 bracket overrides; fix the sync or the slot logic.
 
-**Schedule (`queue()`).** Every unfought bout across both days in `DEFAULT_BLOCKS` order,
+**Schedule (`queue()`).** Every unfought bout across both days in the record's `blocks` order,
 placed on the earliest-free mat with per-round slot minutes (there is no day selector). When `results.json` carries Flo's `mats[].upcoming`
 lists they win: bouts are matched by number `n` (against every bracket bout, not just today's
 blocks) and placed on exactly the mats Flo lists, in Flo's order; unlisted bouts fall back to
@@ -218,7 +223,7 @@ sideways below ~1500px; Lee hasn't said.
 
 **Simulator (`scripts/sim/`).** `core.mjs` is pure (no Node imports, so it can run in a browser
 later): it turns a finished event (`adcc-2026-final.json`, a frozen copy of the final
-`results.json`; never point it at `data/results.json`) into a timeline in event-seconds. Each
+`results.json`; never point it at the live `data/adcc2026/results.json`) into a timeline in event-seconds. Each
 bout runs on its real mat for its real finish time, in bout-number order, never before the
 bouts feeding it are over, with the 30-minute intermission before 3rd place and a short stand-in
 for the overnight break. From that it generates, for any moment: `results.json` as the sync
@@ -311,7 +316,7 @@ that mirrors it): "Poland" follows every Polish athlete.
 
 - Day 1 ran 3 mats. Bout numbers: men's R16 #1–40, women's QF #41–52, men's QF #53–72,
   SF #73–88. FloArena published Day 2's per-mat order around 08:00 on Sept 13 (semifinals
-  first, +99kg on mat 1), so the page runs on Flo's order; `DEFAULT_BLOCKS` is only the
+  first, +99kg on mat 1), so the page runs on Flo's order; the record's `blocks` are only the
   fallback. The Sept 13 verification routine
   (https://claude.ai/code/routines/trig_016fZnDBjKV4GGWf22gXegzV) is disabled; its cron
   matches Sept 13 every year, so leave it off.
@@ -427,21 +432,18 @@ many parents. A WNO may happen before then, but it's one fight at a time and won
 app's strengths.
 
 **1. Tournament selector: what is left.** The picker, the event list and the IBJJF adapter are
-done (Dec 11; "Events and the picker" and "IBJJF events" under Architecture). Still open:
-1. Move the rest of ADCC's constants into its record (`DEFAULT_BLOCKS`, start times, the
-   30-minute rule, the guid in `scripts/sync.mjs`) and have the Flo sync write
-   `data/<event>/results.json`. Check with the simulator before and after.
-2. Put ACBJJ 23 (the card page) in `events.js` so the picker reaches it.
-3. Run `/spectator-audit` on the IBJJF event; nothing about it has been audited or seen by Lee
+done, and ADCC's constants and ACBJJ 23 are in `events.js` (Dec 11; "Events and the picker"
+and "IBJJF events" under Architecture). Still open:
+1. Run `/spectator-audit` on the IBJJF event; nothing about it has been audited or seen by Lee
    on a phone. Open questions from the build: whether club names should show beside fighters,
    and whether a 1.5 MB results file is acceptable on arena wifi or should be split by day.
-4. For the Austin Open: add its record (tournament id from the event's page on ibjjf.com), set
+2. For the Austin Open: add its record (tournament id from the event's page on ibjjf.com), set
    the cron dates in `ibjjf-sync.yml`, run the sync a day early. IBJJF events are then
    configuration only. Not yet known: how fast a result reaches a bracket page, and whether
    there is any usable "on the mat now" signal (the order-of-fights page lists only fights
    still to come, with moving estimates).
-5. Before the next Flo event: add its record, run the sync a day early, drop the block-order
-   guess for non-ADCC events in favour of Flo's published order.
+3. Before the next Flo event: add its record (no `blocks`, so it runs on Flo's published
+   order) and run the sync a day early.
 
 **2. Hosting for scale** (Lee, Sept 15). Serving is not the constraint (GitHub Pages is a CDN,
 and the page stays there). The gaps are (a) IBJJF is not on FloArena, so the live layer and

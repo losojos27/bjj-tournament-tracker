@@ -22,6 +22,8 @@ jobs:
       - name: Sync every 5 minutes for ~5.5 hours, committing when results change
         env:
           SYNC_STRICT: '1'
+          SYNC_CMD: node scripts/sync.mjs adcc2026
+          SYNC_FILE: data/adcc2026/results.json
         run: |
           git config user.name "flo-sync"
           git config user.email "actions@users.noreply.github.com"
