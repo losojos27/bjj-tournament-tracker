@@ -1,6 +1,6 @@
 // The events this tracker knows. One record per event; index.html, the card page, the syncs and the tests all
 // read this file. The first bracket entry is what a bare link opens (the shared ADCC link must keep working);
-// ?event=<id> picks another.
+// ?event=<id> picks another. `short` is the name a phone's header shows, where the full title would crowd out the status.
 // source 'floarena': scripts/sync.mjs writes `data`, the page polls Flo's Firebase mats feed and projects the
 //   schedule itself. `blocks` is the assumed running order (kind/sex/round match results.json divisions), used
 //   only until FloArena publishes its own; `starts` are each day's first bout in the viewer's local hours;
@@ -32,7 +32,7 @@ const EVENTS = [
   {id:'abs-F', label:"absolute final",kind:'abs', round:'F',   day:2},
   {id:'sf-F',  label:"super fights",kind:'sf', round:'F',  day:2},
     ] },
-  { id:'nogiworlds2026', title:'IBJJF No-Gi Worlds 2026', place:'Las Vegas', source:'ibjjf',
+  { id:'nogiworlds2026', title:'IBJJF No-Gi Worlds 2026', short:'No-Gi Worlds 2026', place:'Las Vegas', source:'ibjjf',
     ibjjf:3033, page:'https://ibjjf.com/events/world-ibjjf-jiu-jitsu-no-gi-championship-2026', utcOffset:'-08:00', data:'data/nogiworlds2026/results.json', store:'bjjTracker.s.nogiworlds2026',
     days:['2026-12-10','2026-12-11','2026-12-12'], team:'club' },
   { id:'acbjj23', title:'ACBJJ 23', place:'Rio de Janeiro', source:'card', href:'acbjj23/', days:['2026-11-13'] },

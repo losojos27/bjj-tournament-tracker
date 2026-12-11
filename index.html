@@ -42,7 +42,7 @@
   .topbar .title{font-family:var(--font-heading);font-weight:650;font-size:1.05rem;letter-spacing:-.02em;white-space:nowrap}
   .topbar .title select{font:inherit;color:inherit;background:transparent;border:0;padding:0;margin:0;max-width:64vw;text-overflow:ellipsis;-webkit-appearance:none;appearance:none;cursor:pointer;outline:none;field-sizing:content}
   .topbar .title select:focus-visible{box-shadow:0 0 0 2px var(--accent-soft)}
-  @media (max-width:480px){ .topbar .title .place.long{display:none} }   /* a long event name leaves no room for the place on a phone */
+  @media (max-width:480px){ .topbar .title .place{display:none} }   /* a phone's header has room for the event and its status, not the place too */
   .topbar .title .pick::after{content:" ▾";color:var(--text-muted);font-weight:400}
   .status{flex:1;min-width:0;font-size:var(--fs-eyebrow);color:var(--text-muted);text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .status .bad{color:var(--cue-warning)}
@@ -897,8 +897,8 @@ $('#main').addEventListener('click',e=>{
 });
 function pickEvent(id){ if(id===EV.id) return; const e=EVENTS.find(x=>x.id===id); if(!e) return; if(e.href){ location.href=e.href; return; }   // a card page isn't remembered: the bare link must always land on a bracket event
   try{ localStorage.setItem('bjjTracker.event',id); }catch(e){} location.href='./?event='+encodeURIComponent(id); }
-function renderTitle(){ const t=$('#title'); if(!t) return; document.documentElement.classList.toggle('club',CLUB); document.title=`${EV.title} — ${EV.place}`;
-  t.innerHTML = EVENTS.length>1&&!SIMULATED ? `<span class="pick"><select id="evpick" aria-label="event">${EVENTS.map(e=>`<option value="${esc(e.id)}" ${e.id===EV.id?'selected':''}>${esc(e.title)}</option>`).join('')}</select></span> <span class="muted place${EV.title.length>12?' long':''}">${esc(EV.place)}</span>` : `${esc(EV.title)} <span class="muted">${esc(EV.place)}</span>`;
+function renderTitle(){ const t=$('#title'); if(!t) return; const narrow=!!(window.matchMedia&&window.matchMedia('(max-width:480px)').matches);   // a phone shows an event's short name, so the status beside it fits document.documentElement.classList.toggle('club',CLUB); document.title=`${EV.title} — ${EV.place}`;
+  t.innerHTML = EVENTS.length>1&&!SIMULATED ? `<span class="pick"><select id="evpick" aria-label="event">${EVENTS.map(e=>`<option value="${esc(e.id)}" ${e.id===EV.id?'selected':''}>${esc(narrow&&e.short||e.title)}</option>`).join('')}</select></span> <span class="muted place${EV.title.length>12?' long':''}">${esc(EV.place)}</span>` : `${esc(EV.title)} <span class="muted">${esc(EV.place)}</span>`;
   const sel=$('#evpick'); if(sel&&sel.addEventListener) sel.addEventListener('change',()=>pickEvent(sel.value)); }
 $('#main').addEventListener('change',e=>{
   const t=e.target;
@@ -920,6 +920,7 @@ else {
   every(loadData, SIMULATED?3000:IBJJF?120000:60000); every(loadLive, SIMULATED?1500:15000);
   if(IBJJF) every(loadFresh,30000);
   document.addEventListener('visibilitychange',()=>{ if(!document.hidden){ loadData(); loadLive(); loadFresh(); } });
+  if(window.matchMedia){ const mq=window.matchMedia('(max-width:480px)'); if(mq.addEventListener) mq.addEventListener('change',renderTitle); }
   if(window.matchMedia) window.matchMedia('(min-width:1000px)').addEventListener('change',()=>{ if(tab==='next'&&wide()) tab='brackets'; render(); });   // rotating a tablet swaps layouts
 }
 </script>
