@@ -73,7 +73,7 @@ the engine (`queue`, `S`, `SIM`, `DEMO`, `fmtResult`, `liveResult`, `setData`, `
 (a stubbed `document`/`window`, so `render()` never runs there — UI changes are checked in a
 browser against the demo, not by the harness). The three Node test files are each one script with
 sequential `ok()` checks that throw on the first failure; there is no per-test selection, so
-run the whole file (`node scripts/queue-test.js`, 43 checks in scenarios A–K; K is the IBJJF
+run the whole file (`node scripts/queue-test.js`, 49 checks in scenarios A–K; K is the IBJJF
 event). The harness prepends `events.js` to the app script, as the page loads it first.
 `scripts/sync-loop-test.sh` is a shell integration test, also run whole. On Lee's Mac it fails
 (seen Dec 11, with and without that day's changes): the global pre-push secret hook slows each
@@ -134,7 +134,11 @@ gender, belt and weight, the way IBJJF names a division (Lee, Dec 11: buttons do
 402, and a search box was tried first and rejected). The parts come from the division's name
 (`divParts()`); not every combination exists, so a change keeps as many of the other three
 as it can, age first (`pickByPart()`). The only buttons left are the followed fighters'
-divisions.
+divisions. A division of more than 16 gets a fifth drop-down, the way IBJJF splits it:
+"bracket 1/2", "bracket 2/2" (each a 16-slot bracket, four rounds), "finals" (the rounds
+after them) and "all brackets" (the whole tree). `partCols()` slices the flat `rounds` for
+the choice; it opens on the bracket holding a followed fighter's next fight, else bracket 1,
+else the finals once the brackets are done (`defaultPart()`); the choice is not saved.
 Lee's rule for a new event (Dec 11): the ADCC page is the spec, "exactly the same, just
 different tournaments and fighters"; the only differences allowed are where the source has no
 such data, each one told to him up front and filled with the nearest thing the source has.

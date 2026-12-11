@@ -153,6 +153,19 @@ ok(load({hostname:'192.168.1.20',search:'?sim=1'}).SIM===true && load({hostname:
   ok(ib.pickByPart('age','Master 1').id==='d', 'K: age changed to one with no middleweight: gender and belt kept over weight');
   ib.S.follow=['cassio','six blades'];
   ok(ib.isFollow({name:'Cássio Felipe',team:'X'}) && ib.isFollow({name:'Someone',team:'Six Blades Jiu-Jitsu'}) && !ib.isFollow({name:'Someone',team:'X'}), 'K: a follow entry matches a name without its accents, or a team');
-  ok(ib.pickByPart('belt','Brown').id==='e' && ib.pickByPart('belt','White')===null, 'K: the only brown division; a value no division has picks nothing'); }
+  ok(ib.pickByPart('belt','Brown').id==='e' && ib.pickByPart('belt','White')===null, 'K: the only brown division; a value no division has picks nothing');
+  // a division of 32: two 16-slot brackets and a finals bracket, chosen by the fifth drop-down
+  { const F=(n,nm)=>({n:'x/'+n,no:String(n),a:P(nm+'a',1,'T'),b:P(nm+'b',2,'T'),w:null,decided:false,mat:1,at:soon(n)});
+    const big={id:'big',name:'Adult Male Blue Middle',sex:'m',kind:'ibjjf',size:32,done:false,third:null,rounds:[
+      {name:'R32',bouts:Array.from({length:16},(_,i)=>F(i+1,'r'+i))},{name:'R16',bouts:Array.from({length:8},(_,i)=>F(20+i,'s'+i))},
+      {name:'QF',bouts:Array.from({length:4},(_,i)=>F(30+i,'q'+i))},{name:'SF',bouts:[F(40,'u0'),F(41,'u1')]},{name:'F',bouts:[F(50,'f')]}]};
+    ib.setData({updated:new Date().toISOString(),event:{},mats:[],divs:[big]}); ib.S.bracketDiv='big'; ib.S.follow=[];
+    const shape=()=>ib.partCols(big).map(c=>c.r.name+':'+c.from+'-'+c.to).join();
+    ok(ib.defaultPart(big)==='b0' && shape()==='R32:0-8,R16:0-4,QF:0-2,SF:0-1', 'K: nobody followed: bracket 1 of 2, four rounds of its own bouts: '+shape());
+    ib.PART.big='b1'; ok(shape()==='R32:8-16,R16:4-8,QF:2-4,SF:1-2', 'K: bracket 2 of 2 is the second half of each round');
+    ib.PART.big='fin'; ok(shape()==='F:0-1', 'K: the finals bracket is the rounds after the 16-slot brackets');
+    ib.PART.big='all'; ok(shape()==='R32:0-16,R16:0-8,QF:0-4,SF:0-2,F:0-1', 'K: all brackets is the whole tree');
+    ib.S.follow=['r11a']; ok(ib.defaultPart(big)==='b1', 'K: a followed fighter in the second half opens bracket 2');
+    ib.S.follow=['fa']; ok(ib.defaultPart(big)==='fin', 'K: a followed fighter whose next fight is the final opens the finals'); } }
 
 console.log(`ALL QUEUE CHECKS PASSED (${checks} checks)`);

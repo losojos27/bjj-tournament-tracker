@@ -637,7 +637,7 @@ function partRank(k,v){ if(k==='age'){ const n=+(v.match(/\d+/)||[0])[0]; return
 function divSelectsHtml(div){
   const cur=divParts(div); if(!cur) return '';
   return `<div class="dsel">${DSEL.map(([k,label])=>{ const vals=[...new Set(divs().map(d=>divParts(d)).filter(Boolean).map(p=>p[k]))].sort((a,b)=>partRank(k,a)-partRank(k,b)||a.localeCompare(b));
-    return `<select data-dsel="${k}" aria-label="${label}">${vals.map(v=>`<option ${v===cur[k]?'selected':''}>${esc(v)}</option>`).join('')}</select>`; }).join('')}</div>`;
+    return `<select data-dsel="${k}" aria-label="${label}">${vals.map(v=>`<option ${v===cur[k]?'selected':''}>${esc(v)}</option>`).join('')}</select>`; }).join('')}${partSelectHtml(div)}</div>`;
 }
 // a drop-down changed: the division with that value that keeps as many of the other three as it can (age first, then
 // gender, belt, weight), since not every combination exists
@@ -652,21 +652,46 @@ function chipsHtml(div){
   if(ds.length>MANY_DIVS) ds=ds.filter(d=>d.rounds.some(r=>r.bouts.some(b=>isFollow(b.a)||isFollow(b.b))));
   return ds.map(d=>{ return `<button type="button" data-bdiv="${esc(d.id)}" class="chip ${d.id===div.id?'active':''}">${esc(d.name)}</button>`; }).join('');
 }
+// A division of more than 16 is, at IBJJF, several 16-slot brackets feeding a last "finals" bracket. A fifth drop-down
+// picks one of them (or "all", the whole tree in one piece). Divisions of 16 or fewer have no such choice.
+const SUB_ROUNDS=4;   // a 16-slot bracket is four rounds deep
+const PART={};        // division id -> 'b<k>' | 'fin' | 'all'; not saved: a fresh visit opens on the default below
+function subCount(div){ return div.rounds.length>SUB_ROUNDS ? div.rounds[SUB_ROUNDS-1].bouts.length : 1; }
+function defaultPart(div){
+  const n=subCount(div), fol=b=>b&&(isFollow(b.a)||isFollow(b.b));
+  // a followed fighter's next fight decides it; else their place in the first round; else the finals once every bracket is done, else bracket 1
+  for(let i=0;i<div.rounds.length;i++){ const m=div.rounds[i].bouts.findIndex((b,k)=>fol(b)&&winnerOf(div,div.rounds[i].name,k)===null); if(m>=0) return i>=SUB_ROUNDS?'fin':'b'+Math.floor(m/(8>>i)); }
+  const m0=div.rounds[0].bouts.findIndex(fol); if(m0>=0) return 'b'+Math.floor(m0/8);
+  const last=div.rounds[SUB_ROUNDS-1]; return last.bouts.every((b,k)=>winnerOf(div,last.name,k)!==null) ? 'fin' : 'b0';
+}
+function partOf(div){ if(subCount(div)<2) return 'all'; return PART[div.id]||(PART[div.id]=defaultPart(div)); }
+function partCols(div){
+  const part=partOf(div);
+  if(part==='all') return div.rounds.map(r=>({r,from:0,to:r.bouts.length}));
+  if(part==='fin') return div.rounds.slice(SUB_ROUNDS).map(r=>({r,from:0,to:r.bouts.length}));
+  const k=+part.slice(1); return div.rounds.slice(0,SUB_ROUNDS).map((r,i)=>({r,from:k*(8>>i),to:(k+1)*(8>>i)}));
+}
+function partSelectHtml(div){
+  const n=subCount(div); if(n<2) return ''; const cur=partOf(div);
+  const opts=[...Array.from({length:n},(_,k)=>['b'+k,`bracket ${k+1}/${n}`]),['fin','finals'],['all','all brackets']];
+  return `<select data-part="1" data-dsel="part" aria-label="bracket">${opts.map(([v,l])=>`<option value="${v}" ${v===cur?'selected':''}>${l}</option>`).join('')}</select>`;
+}
 function renderBrackets(){
   const ds=divs(); const div=currentDiv(); if(!div) return `<div class="panel">no bracket data yet.</div>`;
   PROJ=new Map(queue().list.map(mo=>[mo.key,mo]));
   const many=ds.length>MANY_DIVS;
   let h=(many?divSelectsHtml(div):'')+`<div class="chips" id="chipbox">${chipsHtml(div)}</div>`;
-  const n1=div.rounds[0].bouts.length;
-  let firstOpen=div.rounds.findIndex(r=>r.bouts.some((b,m)=>winnerOf(div,r.name,m)===null)); if(firstOpen<0) firstOpen=div.rounds.length;   // all decided: the final is the last completed round
+  const cols=partCols(div);   // the rounds on screen, each with the slice of its bouts that belongs to the chosen bracket
+  const n1=cols[0].to-cols[0].from;
+  let firstOpen=cols.findIndex(c=>c.r.bouts.slice(c.from,c.to).some((b,i)=>winnerOf(div,c.r.name,c.from+i)===null)); if(firstOpen<0) firstOpen=cols.length;   // all decided: the last column is the last completed round
   const openCol=Math.max(0,firstOpen-1);   // the column a fresh open scrolls to (see render()); the hint must agree with it
   const anyOpen=div.rounds.some(r=>r.bouts.some((b,m)=>winnerOf(div,r.name,m)===null));
   if(anyOpen) h+=`<div class="note" style="margin-top:0">times are estimates.</div>`;   // no heading: the selector above already names the division (Lee, Dec 11)
   h+=`<div class="note swipe-hint" hidden>${openCol>0?'swipe right for earlier rounds and results, left for later rounds.':'swipe left for later rounds.'}</div>`;
   h+=`<div class="bwrap" data-open-col="${openCol}"><div class="bracket" style="--n1:${n1}">`;
-  for(const r of div.rounds){
+  for(const {r,from,to} of cols){
     h+=`<div class="col"><h3>${ROUND_HEAD[r.name]||r.name}</h3><div class="slots">`;
-    for(let m=0;m<r.bouts.length;m++) h+=`<div class="slot">${box(matchObj(div,r.name,m))}</div>`;
+    for(let m=from;m<to;m++) h+=`<div class="slot">${box(matchObj(div,r.name,m))}</div>`;
     h+=`</div></div>`;
   }
   h+=`</div></div>`;
@@ -804,6 +829,7 @@ function renderTitle(){ const t=$('#title'); if(!t) return; document.documentEle
   const sel=$('#evpick'); if(sel&&sel.addEventListener) sel.addEventListener('change',()=>pickEvent(sel.value)); }
 $('#main').addEventListener('change',e=>{
   const t=e.target;
+  if(t.dataset.part){ const d=currentDiv(); t.blur(); if(d){ PART[d.id]=t.value; bracketFresh=true; } render(); return; }
   if(t.dataset.dsel){ const d=pickByPart(t.dataset.dsel,t.value); t.blur(); if(d){ S.bracketDiv=d.id; bracketFresh=true; save(); } render(); return; }
   if(t.id==='follow'){ S.follow=t.value.split(',').map(x=>x.trim()).filter(Boolean); save(); }
   if(t.id==='mats'){ S.mats=Math.max(1,+t.value||1); save(); }
@@ -812,7 +838,7 @@ $('#main').addEventListener('change',e=>{
   if(t.dataset.dur){ S.dur[t.dataset.dur]=+t.value||12; save(); }
 });
 // entry point. A test harness sets window.QUEUE_TEST to a callback and gets the engine instead of a boot.
-if(typeof window.QUEUE_TEST==='function') window.QUEUE_TEST({queue, pickByPart, isFollow, S, SIM, DEMO, fmtResult, liveResult, setData:d=>{DATA=d; forgetConfirmed();}, setLive:l=>{LIVE=l; rememberFinished();}, forget:()=>SEEN.clear(), seen:()=>SEEN.size});
+if(typeof window.QUEUE_TEST==='function') window.QUEUE_TEST({queue, pickByPart, isFollow, partCols, defaultPart, PART, S, SIM, DEMO, fmtResult, liveResult, setData:d=>{DATA=d; forgetConfirmed();}, setLive:l=>{LIVE=l; rememberFinished();}, forget:()=>SEEN.clear(), seen:()=>SEEN.size});
 else {
   renderTitle(); loadState(); restoreSeen(); loadData(); loadLive();
   // refresh loops: results every 60 s, live mats every 15 s (3 s and 1.5 s in a simulation, which runs many times
