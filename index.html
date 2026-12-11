@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>ADCC 2026 — Kraków</title>
+<title>BJJ tournament tracker</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -40,6 +40,9 @@
   .tab:focus-visible{outline:2px solid var(--accent-soft);outline-offset:-2px}
   main.container{padding-top:12px;padding-bottom:calc(env(safe-area-inset-bottom) + 28px)}
   .topbar .title{font-family:var(--font-heading);font-weight:650;font-size:1.05rem;letter-spacing:-.02em;white-space:nowrap}
+  .topbar .title select{font:inherit;color:inherit;background:transparent;border:0;padding:0;margin:0;max-width:52vw;text-overflow:ellipsis;-webkit-appearance:none;appearance:none;cursor:pointer;outline:none}
+  .topbar .title select:focus-visible{box-shadow:0 0 0 2px var(--accent-soft)}
+  .topbar .title .pick::after{content:" ▾";color:var(--text-muted);font-weight:400}
   .status{flex:1;min-width:0;font-size:var(--fs-eyebrow);color:var(--text-muted);text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .status .bad{color:var(--cue-warning)}
   .bad-note{color:var(--cue-warning)}
@@ -168,7 +171,7 @@
 <body>
 <header class="top">
   <div class="container topbar">
-    <div class="title">ADCC 2026 <span class="muted">Kraków</span></div>
+    <div class="title" id="title"></div>
     <div class="status" id="status"></div>
     <button class="tab hlink" data-tab="settings" type="button">settings</button>
   </div>
@@ -181,13 +184,21 @@
 <main id="main" class="container"><div class="panel">loading bracket…</div></main>
 <div class="toast" id="toast"></div>
 <script src="field-manual-theme/theme.js" data-key="bjjTracker.theme"></script>
+<script src="events.js"></script>
 
 <script id="app">
 // ---------- sources ----------
 // Bracket + results: data/results.json, written by scripts/sync.mjs from FloArena's bout endpoints
 // (a GitHub Actions cron reruns it every few minutes). Live mats: FloArena's public Firebase feed,
 // polled straight from the browser. Both are read-only; nothing is entered by hand.
-const EVENT='52703b65-bade-46e2-9ce2-399dd32d93e4';
+// Which event: ?event=<id>, else the one this browser picked last, else the first in events.js (so the shared
+// bare link keeps opening ADCC for anyone who never picked). ?demo and ?sim always mean the first event.
+const QS = new URLSearchParams(location.search);
+const EV = (()=>{ const first=EVENTS[0]; if(QS.has('demo')||QS.has('sim')) return first;
+  let id=QS.get('event'); if(!id){ try{ id=localStorage.getItem('bjjTracker.event'); }catch(e){} }
+  return EVENTS.find(e=>e.id===id)||first; })();
+const FLO = EV.source==='floarena', IBJJF = EV.source==='ibjjf';
+const EVENT = EV.flo||EV.id;
 // Simulation (scripts/sim/server.mjs): only with ?sim AND only when the page is served from this machine or a
 // private-network address. On the public site the parameter does nothing. Both sim feeds are same-origin paths,
 // never a URL taken from the query string.
@@ -195,17 +206,18 @@ const SIM = new URLSearchParams(location.search).has('sim') &&
   /^(localhost|127\.0\.0\.1|\[::1\]|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+|[a-z0-9-]+\.local)$/i.test(location.hostname);
 // Demo: the same simulator running inside this browser, so a plain link can show the app in motion. Everything
 // it loads is same-origin (the sim core and a frozen copy of ADCC 2026), so it is safe on the public site.
-const DEMO = !SIM && new URLSearchParams(location.search).has('demo');
+const DEMO = !SIM && new URLSearchParams(location.search).has('demo');   // (the event is chosen below; ?demo and ?sim pin it to the first one)
 const SIMULATED = SIM || DEMO;
-const DATA_URL = SIM ? 'sim/results.json' : 'data/results.json';
-const LIVE_URL = SIM ? 'sim/mats.json' : `https://floarena.firebaseio.com/${EVENT}/mats.json`;
+const DATA_URL = SIM ? 'sim/results.json' : EV.data;
+const LIVE_URL = SIM ? 'sim/mats.json' : FLO ? `https://floarena.firebaseio.com/${EVENT}/mats.json` : null;   // IBJJF has no live mat feed
 // a simulation runs many event-seconds per wall second; every projected duration is divided by this
 const simSpeed = () => (SIMULATED && DATA && DATA.sim && DATA.sim.speed > 0) ? DATA.sim.speed : 1;
 // what the page says its data is: one place, so demo mode never claims to be live anywhere
 const SOURCE = DEMO ? { name:'replayed from ADCC 2026', cue:'replay', note:'this is a replay of ADCC 2026 from its real results, mats and finish times; nothing here is live.' }
-                    : { name:'FloArena live', cue:'live', note:null };
-const ROUND_LABEL={R32:'round of 32',R16:'round of 16',QF:'quarterfinal',SF:'semifinal',F:'final','3':'3rd place'};
-const ROUND_HEAD={R32:'round of 32',R16:'round of 16',QF:'quarterfinals',SF:'semifinals',F:'final','3':'3rd place'};
+         : IBJJF ? { name:'IBJJF', cue:'', note:null, site:'IBJJF (bjjcompsystem.com)' }
+                    : { name:'FloArena live', cue:'live', note:null, site:'FloArena' };
+const ROUND_LABEL={R128:'round of 128',R64:'round of 64',R32:'round of 32',R16:'round of 16',QF:'quarterfinal',SF:'semifinal',F:'final','3':'3rd place'};
+const ROUND_HEAD={R128:'round of 128',R64:'round of 64',R32:'round of 32',R16:'round of 16',QF:'quarterfinals',SF:'semifinals',F:'final','3':'3rd place'};
 const rl=r=>ROUND_LABEL[r]||r;
 
 let DATA=null;            // parsed results.json
@@ -213,7 +225,7 @@ let LIVE={};              // boutNumber -> live mat entry
 let liveState='off';      // 'ok' | 'bad' | 'off'
 let dataErr=null, lastLive=0;
 const wide=()=>!!(window.matchMedia&&window.matchMedia('(min-width:1000px)').matches);   // desktop/tablet: bracket + column, no tabs
-const quiet=()=>DATA&&((tab==='settings'&&!wide())||(document.activeElement&&document.activeElement.id==='demoSpeed')); // don't re-render under the user's fingers: Settings (on a phone; wide mode refreshes only the column), or an open speed drop-down
+const quiet=()=>DATA&&((tab==='settings'&&!wide())||(document.activeElement&&['demoSpeed','divq','evpick'].includes(document.activeElement.id))); // don't re-render under the user's fingers: Settings (on a phone; wide mode refreshes only the column), or an open speed drop-down
 function refresh(){ if(quiet()) renderStatus(); else if(wide()&&tab==='settings'&&$('#prail')){ renderStatus(); renderRail(); } else render(); }   // what the polls call
 
 // Schedule blocks: the assumed order each day runs in, used only until FloArena publishes its own. `kind` matches results.json divisions.
@@ -242,6 +254,7 @@ const DEFAULT = {
   breakUntil:'',                   // 'HH:MM' local: an intermission the feeds can't know about; ignored once past or once a bout is live
   dur:{R32:12, R16:12, QF:20, SF:20, '3':20, F:30},
   bracketDiv:null,                 // division shown on the Brackets tab
+  divq:'',                         // the division search, for events with too many divisions for a chip row
   v:9,
 };
 let S = JSON.parse(JSON.stringify(DEFAULT));
@@ -250,7 +263,7 @@ let tab='next';
 // ---------- persistence (local to this browser) ----------
 const store = { get:k=>{ try{ return localStorage.getItem(k); }catch(e){ return null; } }, set:(k,v)=>{ try{ localStorage.setItem(k,v); }catch(e){} } };
 function loadState(){
-  try{ const v=store.get('adcc26'); if(v){ const o=JSON.parse(v); S=Object.assign({},DEFAULT,o); S.dur=Object.assign({},DEFAULT.dur,o.dur||{}); } }catch(e){}
+  try{ const v=store.get(EV.store); if(v){ const o=JSON.parse(v); S=Object.assign({},DEFAULT,o); S.dur=Object.assign({},DEFAULT.dur,o.dur||{}); } }catch(e){}
   if((S.v||0)<9){ // results used to be baked into the page; they now come from FloArena
     delete S.winners; delete S.third;
     S.v=9; save();
@@ -258,7 +271,7 @@ function loadState(){
   delete S.anchor; delete S.taps; delete S.blocks; delete S.day;
 }
 let saveT;
-function save(){ clearTimeout(saveT); saveT=setTimeout(()=>store.set('adcc26', JSON.stringify(S)),150); }
+function save(){ clearTimeout(saveT); saveT=setTimeout(()=>store.set(EV.store, JSON.stringify(S)),150); }
 
 // ---------- data fetching ----------
 // Results the live feed has shown as final, kept until results.json confirms them. The feed holds only each mat's
@@ -305,6 +318,7 @@ async function loadData(){
   refresh();
 }
 async function loadLive(){
+  if(!DEMO&&!LIVE_URL){ liveState='none'; return; }
   try{ let j; if(DEMO) j=await demoMats(); else { const r=await fetch(LIVE_URL,{cache:'no-store'}); if(!r.ok) throw new Error('HTTP '+r.status); j=await r.json(); }   // the demo feed goes through the same parser as the real one
     const next={};
     for(const k in (j||{})){ const v=j[k]; if(!v||!v.matName||!v.boutNumber) continue;
@@ -346,6 +360,8 @@ function winnerOf(div,rName,m){ const i=winnerInfo(div,rName,m); return i?i.w:nu
 // participant in slot s of bout m: FloArena's listed athlete, else propagated from the previous round
 function slot(div,rName,m,s){
   const b=boutAt(div,rName,m); const p=b?(s?b.b:b.a):null; if(p&&p.name) return p;
+  if(b&&b.bye) return {tbd:true,label:'bye'};
+  const wt=b&&(s?b.bWait:b.aWait); if(wt) return {tbd:true,label:waitLabel(wt)};   // IBJJF names the feeding fight itself ("Winner of Fight 36, Mat 22")
   const rn=rounds(div);
   if(rName==='3'){ const sf=rn[rn.length-2]; const w=winnerOf(div,sf,s); if(w===null||w<0) return {tbd:true,label:`${rl(sf)} ${s+1} loser`}; return slot(div,sf,s,1-w); }
   const ri=rn.indexOf(rName); if(ri<=0) return {tbd:true,label:'TBD'};
@@ -354,6 +370,7 @@ function slot(div,rName,m,s){
   if(w<0) return {tbd:true,label:`${rl(prev)} ${pm+1} · no winner`};
   return slot(div,prev,pm,w);
 }
+const waitLabel=t=>String(t).replace(/^Winner of Fight (\d+), Mat (\d+)$/i,'winner of #$1 on mat $2').replace(/^Defeated of Fight (\d+), Mat (\d+)$/i,'loser of #$1 on mat $2');
 function matchObj(div,rName,m){
   const b=boutAt(div,rName,m); const wi=winnerInfo(div,rName,m);
   return {div,rName,m,key:keyOf(div,rName,m),bout:b,a:slot(div,rName,m,0),b:slot(div,rName,m,1),w:wi?wi.w:null,src:wi?wi.src:null,live:liveFor(b)};
@@ -370,13 +387,24 @@ function allMatches(block){
 }
 // ---------- schedule engine ----------
 function localDate(){ const d=new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
-const DAY_DATES={1:'2026-09-12',2:'2026-09-13'};
+const DAY_DATES=Object.fromEntries(EV.days.map((d,i)=>[i+1,d]));
 function dayStart(d){ const t=(d===1?S.start1:S.start2).split(':'); const [y,mo,da]=DAY_DATES[d].split('-').map(Number); return new Date(y,mo-1,da,+t[0]||11,+t[1]||0,0,0); }
 function blocks(){ return DEFAULT_BLOCKS; }
 function breakEnd(){ const m=String(S.breakUntil||'').match(/^(\d{1,2}):(\d{2})$/); if(!m) return null; const d=new Date(); d.setHours(+m[1],+m[2],0,0); return d.getTime()>Date.now()?d:null; }
 function clockSecs(c){ const m=String(c||'').match(/(\d+):(\d+)/); return m? (+m[1])*60+(+m[2]) : 0; }
 function liveInProgress(){ const cut=Date.now()-3*3600e3; return Object.values(LIVE).filter(l=>!l.over&&l.updated>cut).sort((a,b)=>a.matIdx-b.matIdx); }
+// IBJJF publishes a mat and a time for every fight, so there is nothing to project: the queue is every fight still
+// to run, at the source's own time.
+function sourceQueue(){
+  const out=[], mats=new Set(), soon=Date.now()+6*3600e3;
+  for(const div of divs()){ if(div.done) continue;
+    for(const r of div.rounds) for(let m=0;m<r.bouts.length;m++){ const b=r.bouts[m]; if(!b.n||b.decided||!b.at) continue;
+      const mo=matchObj(div,r.name,m); mo.at=new Date(b.at); mo.mat=b.mat; out.push(mo); if(mo.at.getTime()<soon) mats.add(b.mat); } }
+  out.sort((a,b)=>a.at-b.at||a.mat-b.mat);
+  return {list:out, mode:'source', floOrder:true, matCount:mats.size};
+}
 function queue(){
+  if(IBJJF) return sourceQueue();
   const full=[];
   for(const b of blocks()) for(const mo of allMatches(b)) full.push(mo);   // both days, in running order; decided bouts drop out below
   const inProg=liveInProgress();
@@ -429,10 +457,11 @@ function queue(){
 const ISO={brazil:'BR',usa:'US','united states':'US','united states of america':'US',australia:'AU',poland:'PL',russia:'RU','united kingdom':'GB','great britain':'GB',uk:'GB',england:'gb-eng',scotland:'gb-sct',wales:'gb-wls','northern ireland':'GB',ireland:'IE','south africa':'ZA',canada:'CA',spain:'ES',sweden:'SE',norway:'NO',japan:'JP','new zealand':'NZ',finland:'FI',uruguay:'UY',ghana:'GH',iran:'IR',peru:'PE',morocco:'MA',kazakhstan:'KZ',turkey:'TR',türkiye:'TR',barbados:'BB',germany:'DE',france:'FR',italy:'IT',portugal:'PT',netherlands:'NL',belgium:'BE',switzerland:'CH',austria:'AT',denmark:'DK',iceland:'IS',mexico:'MX',argentina:'AR',chile:'CL',colombia:'CO',venezuela:'VE',ecuador:'EC',paraguay:'PY',bolivia:'BO',cuba:'CU','puerto rico':'PR','dominican republic':'DO','costa rica':'CR',panama:'PA',guatemala:'GT','south korea':'KR',korea:'KR',china:'CN',taiwan:'TW',philippines:'PH',thailand:'TH',vietnam:'VN',indonesia:'ID',malaysia:'MY',singapore:'SG',india:'IN',pakistan:'PK',mongolia:'MN',georgia:'GE',armenia:'AM',azerbaijan:'AZ',ukraine:'UA',belarus:'BY',lithuania:'LT',latvia:'LV',estonia:'EE','czech republic':'CZ',czechia:'CZ',slovakia:'SK',hungary:'HU',romania:'RO',bulgaria:'BG',serbia:'RS',croatia:'HR',slovenia:'SI','bosnia and herzegovina':'BA',greece:'GR',israel:'IL',egypt:'EG',nigeria:'NG',kenya:'KE',uae:'AE','united arab emirates':'AE','saudi arabia':'SA',qatar:'QA',bahrain:'BH',kuwait:'KW',jordan:'JO',lebanon:'LB',kyrgyzstan:'KG',uzbekistan:'UZ',tajikistan:'TJ',moldova:'MD','hong kong':'HK',jamaica:'JM','trinidad and tobago':'TT',bahamas:'BS',luxembourg:'LU',malta:'MT',cyprus:'CY',tunisia:'TN',algeria:'DZ',angola:'AO',mozambique:'MZ'};
 const SUBFLAG={'gb-eng':'\u{1F3F4}\u{E0067}\u{E0062}\u{E0065}\u{E006E}\u{E0067}\u{E007F}','gb-sct':'\u{1F3F4}\u{E0067}\u{E0062}\u{E0073}\u{E0063}\u{E0074}\u{E007F}','gb-wls':'\u{1F3F4}\u{E0067}\u{E0062}\u{E0077}\u{E006C}\u{E0073}\u{E007F}'};
 function flag(team){ const k=String(team||'').trim().toLowerCase(); const c=ISO[k]; if(!c) return ''; if(SUBFLAG[c]) return SUBFLAG[c]; return String.fromCodePoint(...[...c].map(ch=>0x1F1E6+ch.charCodeAt(0)-65)); }
-function flagHtml(team){ const f=flag(team); return f?`<span class="flag" title="${esc(team)}">${f}</span>`:`<span class="flag"></span>`; }
+function flagHtml(team){ if(EV.team!=='country') return ''; const f=flag(team); return f?`<span class="flag" title="${esc(team)}">${f}</span>`:`<span class="flag"></span>`; }
 // a follow entry matches a fighter's name or their country (either way, partial and case-insensitive)
-function isFollow(p){ if(!p||!p.name) return false; const n=p.name.toLowerCase(), t=String(p.team||'').toLowerCase(); return S.follow.some(f=>{ const q=f&&f.toLowerCase(); return q&&(n.includes(q)||(t&&(t===q||t.includes(q)))); }); }
-function fmt(dt){ return dt.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}).toLowerCase(); }
+function isFollow(p){ if(!p||!p.name) return false; const n=fold(p.name), t=fold(p.team); return S.follow.some(f=>{ const q=f&&fold(f); return q&&(n.includes(q)||(t&&(t===q||t.includes(q)))); }); }
+function fmt(dt){ const t=dt.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}).toLowerCase();   // another day's time carries its weekday
+  return dt.toDateString()===new Date().toDateString() ? t : dt.toLocaleDateString([], {weekday:'short'}).toLowerCase()+' '+t; }
 function rel(dt){ const m=Math.round((dt-Date.now())/60000); if(m<=0) return 'now'; if(m<60) return `in ${m} min`; return `in ${Math.floor(m/60)}h ${m%60}m`; }
 function ago(ts){ const m=Math.round((Date.now()-ts)/60000); if(m<1) return 'just now'; if(m<60) return `${m} min ago`; return `${Math.floor(m/60)}h ${m%60}m ago`; }
 
@@ -491,23 +520,23 @@ function renderMats(ms){
 function renderNext({followLast=false}={}){   // followLast: the wide column puts following after the queue
   const {list:q,mode,floOrder,matCount:matsInUse}=queue();
   // the event is done when nothing is left to fight anywhere
-  const dayDone=!q.length && blocks().some(b=>allMatches(b).length) && blocks().every(b=>allMatches(b).every(mo=>mo.w!==null));
+  const dayDone=!q.length && (IBJJF ? divs().length>0 : blocks().some(b=>allMatches(b).length) && blocks().every(b=>allMatches(b).every(mo=>mo.w!==null)));
   let h='';
   if(DEMO){ const c=demo.clock, sp=c?c.speed:simSpeed(); const opts=[...new Set([...DEMO_SPEEDS.list, sp])].sort((a,b)=>a-b);
     h=`<div class="panel quiet demo-bar"><div>this is a demo: a replay of ADCC 2026, not a live event. two fighters are followed as an example; change them, or jump to a round, in settings.</div>
       <div class="demo-ctl"><button type="button" class="chip small" data-demo="pause">${c&&c.paused?'resume':'pause'}</button>
       <label for="demoSpeed">speed</label><select id="demoSpeed" class="field">${opts.map(x=>`<option value="${x}" ${x===sp?'selected':''}>×${x}${x===1?' (real time)':''}</option>`).join('')}</select></div></div>`; }
-  h+=dayDone?'':`<div class="topline"><span class="note" style="margin:0">${matsInUse} mat${matsInUse===1?'':'s'}${floOrder?'':' (a guess)'} · times are estimates${DEMO?' · '+SOURCE.name:mode==='live'?' · following the live feed':mode==='break'?' · break until '+fmt(breakEnd()):''}${floOrder&&!DEMO?' · order from FloArena':''}</span></div>`;
+  h+=dayDone?'':IBJJF?`<div class="topline"><span class="note" style="margin:0">${q.length} fights to go · times are IBJJF’s estimates, shown in your time zone</span></div>`:`<div class="topline"><span class="note" style="margin:0">${matsInUse} mat${matsInUse===1?'':'s'}${floOrder?'':' (a guess)'} · times are estimates${DEMO?' · '+SOURCE.name:mode==='live'?' · following the live feed':mode==='break'?' · break until '+fmt(breakEnd()):''}${floOrder&&!DEMO?' · order from FloArena':''}</span></div>`;
   const onMats=matCards(); h+=renderMats(onMats);
   const fl=S.follow.filter(Boolean);
   const cards=[]; const seen=new Set();
   for(const f of fl){
-    const q_=f.toLowerCase(); const hit=x=>x&&x.name&&(x.name.toLowerCase().includes(q_)||String(x.team||'').toLowerCase().includes(q_));
+    const q_=fold(f); const hit=x=>x&&x.name&&(fold(x.name).includes(q_)||fold(x.team).includes(q_));   // accents and case don't matter: "cassio" finds Cássio
     const mine=q.filter(x=>hit(x.a)||hit(x.b));
     if(mine.length){
       for(const mo of mine){ const me=hit(mo.a)?mo.a:mo.b, opp=me===mo.a?mo.b:mo.a; if(seen.has(me.name)) continue; seen.add(me.name);
         const when=mo.onMat?`on mat ${mo.mat} now`:`${fmt(mo.at)} · ${rel(mo.at)} · mat ${mo.mat}`;
-        cards.push({at:mo.at,html:`<div class="panel follow-card"><div><div class="big"><button type="button" class="copy-name" data-copy="${esc(me.name)}" title="copy name">${flagHtml(me.team)}${esc(me.name)}</button></div><div class="sub">${when} · ${esc(mo.div.name)} ${rl(mo.rName)} · vs ${opp.tbd?esc(opp.label):esc(opp.name)}</div></div></div>`}); }
+        cards.push({at:mo.at,html:`<div class="panel follow-card"><div><div class="big"><button type="button" class="copy-name" data-copy="${esc(me.name)}" title="copy name">${flagHtml(me.team)}${esc(me.name)}</button></div><div class="sub">${when} · ${esc(mo.div.name)} ${rl(mo.rName)} · vs ${opp.tbd?esc(opp.label):esc(opp.name)}${mo.bout&&mo.bout.no?' · #'+esc(mo.bout.no):''}</div></div></div>`}); }
     } else {
       // still alive somewhere (e.g. tomorrow, or a division with no bouts yet)? champion? otherwise eliminated: no card
       let status='no match in today’s queue', out=false, champ=false;   // eliminated fighters get a neutral 'no scheduled matches' card, never their loss
@@ -518,7 +547,7 @@ function renderNext({followLast=false}={}){   // followLast: the wide column put
       if(out&&!alive&&!champ) status='no scheduled matches';
       if(dayDone&&!champ) continue;   // a finished day: don't say "no match in today's queue"
       // the card names the fighter as the bracket does (flag, canonical spelling, copyable); a country entry gets its flag
-      let who=null; for(const div of divs()){ for(const r of div.rounds) for(const b of r.bouts) for(const p of [b.a,b.b]) if(!who&&p&&p.name&&p.name.toLowerCase().includes(q_)) who=p; }
+      let who=null; for(const div of divs()){ for(const r of div.rounds) for(const b of r.bouts) for(const p of [b.a,b.b]) if(!who&&p&&p.name&&fold(p.name).includes(q_)) who=p; }
       const title=who?`<button type="button" class="copy-name" data-copy="${esc(who.name)}" title="copy name">${flagHtml(who.team)}${esc(who.name)}</button>`:`${flag(f)?flagHtml(f):''}${esc(f)}`;
       cards.push({at:new Date(8.64e15),html:`<div class="panel follow-card"><div><div class="big">${title}</div><div class="sub">${status}</div></div></div>`});
     }
@@ -532,8 +561,11 @@ function renderNext({followLast=false}={}){   // followLast: the wide column put
   else h+=`<div class="stack">`;
   if(!dayDone && q.length && liveState==='ok' && !onMats.length) h+=`<div class="panel quiet">${mode==='break'?`break until ${fmt(breakEnd())}. the times below are projected from then.`:'nothing on the mats right now. the times below are projected.'}</div>`;
   // bouts where neither name is known yet collapse into one line at the point where they start
-  const unknown=q.filter(mo=>mo.a.tbd&&mo.b.tbd); const firstUnknown=unknown[0];
-  q.slice(0,48).forEach(mo=>{
+  // IBJJF leaves a fight that never ran (a no-show, a bracket change) undecided at its old time; an hour overdue, it
+  // drops out of this list unless a followed fighter is in it. The follow cards above still see everything.
+  const shown = IBJJF ? q.filter(mo=>mo.at.getTime()>Date.now()-3600e3||isFollow(mo.a)||isFollow(mo.b)) : q;
+  const unknown=shown.filter(mo=>mo.a.tbd&&mo.b.tbd); const firstUnknown=unknown[0];
+  shown.slice(0,48).forEach(mo=>{
     if(mo.onMat) return;   // it's in the "on the mats" cards above; no second row
     if(mo.a.tbd&&mo.b.tbd){
       if(mo===firstUnknown){ const rs=[...new Set(unknown.map(x=>rl(x.rName)))].join(', ');
@@ -546,7 +578,7 @@ function renderNext({followLast=false}={}){   // followLast: the wide column put
   });
   if(q.length) h+=`</div>`;
   if(followLast) h+=folHtml;
-  h+=`<div class="note">${DEMO?'everything here is '+SOURCE.name+'. ':floOrder?'results and the running order come from FloArena. ':'results come from FloArena. today’s mats and times are our guess until FloArena posts the order. '}tap a name to copy it.</div>`;
+  h+=`<div class="note">${IBJJF?'results, mats and times come from '+SOURCE.site+'. it has no live scoreboard, so a result shows up a few minutes after the fight. ':DEMO?'everything here is '+SOURCE.name+'. ':floOrder?'results and the running order come from FloArena. ':'results come from FloArena. today’s mats and times are our guess until FloArena posts the order. '}tap a name to copy it.</div>`;
   return h;
 }
 function currentDiv(){
@@ -576,15 +608,31 @@ function box(mo){
   const live=mo.live&&!mo.live.over;
   const vid = safeVideo(b.video);
   const resHtml = res && vid ? `<a class="res vid" href="${esc(vid)}" target="_blank" rel="noopener" title="watch on FloGrappling">${esc(res)} ↗</a>` : `<span class="res">${esc(res)}</span>`;
-  const bf=backfilled(mo,0)||backfilled(mo,1);
-  const meta=`<span class="num">${b.n?'#'+esc(b.n):''}${bf?' · '+esc(bf):''}</span>${live?`<span class="cue live">on the mat · ${esc(mo.live.clock)}</span>`:''}${resHtml}`;
+  const bf=IBJJF?'':backfilled(mo,0)||backfilled(mo,1);
+  if(b.bye) res='bye';
+  const meta=`<span class="num">${b.n?'#'+esc(b.no||b.n):''}${bf?' · '+esc(bf):''}</span>${live?`<span class="cue live">on the mat · ${esc(mo.live.clock)}</span>`:''}${resHtml}`;
   const fol=isFollow(mo.a)||isFollow(mo.b);
   return `<div class="bx ${fol?'fol':''}"><div class="meta">${meta}</div>${pName(mo.a,mo,0)}${pName(mo.b,mo,1)}</div>`;
+}
+// division chips. An event with hundreds of divisions gets a search box instead of one endless row: with nothing
+// typed the row holds the shown division and the ones your followed fighters are in.
+const MANY_DIVS=24, CHIP_MAX=40;
+function divHay(d){ return d._hay||(d._hay=fold([d.name,...d.rounds.flatMap(r=>r.bouts.flatMap(b=>[b.a&&b.a.name,b.b&&b.b.name]))].filter(Boolean).join(' | '))); }
+function fold(s){ return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(); }
+function chipsHtml(div){
+  let ds=divs(), more=0;
+  if(ds.length>MANY_DIVS){ const words=fold(S.divq).split(/\s+/).filter(Boolean);
+    const all = words.length ? ds.filter(d=>{ const h=divHay(d); return words.every(w=>h.includes(w)); })
+                             : ds.filter(d=>d.id===div.id||d.rounds.some(r=>r.bouts.some(b=>isFollow(b.a)||isFollow(b.b))));
+    more=Math.max(0,all.length-CHIP_MAX); ds=all.slice(0,CHIP_MAX);
+    if(!ds.length) return `<span class="note" style="margin:0">no division or fighter matches.</span>`; }
+  return ds.map(d=>{ const rn=rounds(d); const c=winnerOf(d,rn[rn.length-1],0); return `<button type="button" data-bdiv="${esc(d.id)}" class="chip ${d.id===div.id?'active':''}">${esc(d.name)}${c!==null&&c>=0?' 🥇':''}</button>`; }).join('')+(more?`<span class="note" style="margin:0;flex:0 0 auto;align-self:center">${more} more: keep typing</span>`:'');
 }
 function renderBrackets(){
   const ds=divs(); const div=currentDiv(); if(!div) return `<div class="panel">no bracket data yet.</div>`;
   PROJ=new Map(queue().list.map(mo=>[mo.key,mo]));
-  let h=`<div class="chips">${ds.map(d=>{ const rn=rounds(d); const c=winnerOf(d,rn[rn.length-1],0); return `<button type="button" data-bdiv="${esc(d.id)}" class="chip ${d.id===div.id?'active':''}">${esc(d.name)}${c!==null&&c>=0?' 🥇':''}</button>`; }).join('')}</div>`;
+  const many=ds.length>MANY_DIVS;
+  let h=(many?`<input class="field" id="divq" value="${esc(S.divq||'')}" placeholder="find a division or a fighter: adult black middle" aria-label="find a division" autocomplete="off" autocapitalize="off" style="margin-bottom:8px">`:'')+`<div class="chips" id="chipbox">${chipsHtml(div)}</div>`;
   const n1=div.rounds[0].bouts.length;
   let firstOpen=div.rounds.findIndex(r=>r.bouts.some((b,m)=>winnerOf(div,r.name,m)===null)); if(firstOpen<0) firstOpen=div.rounds.length;   // all decided: the final is the last completed round
   const openCol=Math.max(0,firstOpen-1);   // the column a fresh open scrolls to (see render()); the hint must agree with it
@@ -599,7 +647,7 @@ function renderBrackets(){
   }
   h+=`</div></div>`;
   if(div.third) h+=`<div class="bracket" style="--n1:1;margin-top:4px"><div class="col"><h3>3rd place</h3><div class="slot single">${box(matchObj(div,'3',0))}</div></div></div>`;
-  h+=`<div class="note">the green name won. tap a name to copy it; tap a result to watch the bout on FloGrappling.</div>`;
+  h+=`<div class="note">the green name won. tap a name to copy it${FLO?'; tap a result to watch the bout on FloGrappling':''}.</div>`;
   return h;
 }
 function themeMode(){ try{ const t=localStorage.getItem('bjjTracker.theme'); return t==='light'||t==='dark'?t:'auto'; }catch(e){ return 'auto'; } }
@@ -609,7 +657,7 @@ function setThemeMode(v){ // theme.js owns the switch; cycle it until the stored
 function unmatchedFollows(){
   if(!DATA) return [];
   const people=[]; for(const d of divs()){ for(const r of d.rounds) for(const b of r.bouts) people.push(b.a,b.b); if(d.third) people.push(d.third.a,d.third.b); }
-  return S.follow.filter(f=>f&&!people.some(p=>p&&p.name&&(p.name.toLowerCase().includes(f.toLowerCase())||String(p.team||'').toLowerCase().includes(f.toLowerCase()))));
+  return S.follow.filter(f=>f&&!people.some(p=>p&&p.name&&(fold(p.name).includes(fold(f))||fold(p.team).includes(fold(f)))));
 }
 function renderSettings(){
   const synced=DATA?fmt(new Date(DATA.updated)):'not loaded';
@@ -624,18 +672,23 @@ function renderSettings(){
     <div class="chip-row">${[['R16','round of 16 (day 1)'],['QF','quarterfinals'],['SF','semifinals'],['third','3rd place'],['finals','finals'],['absolute','absolute']].filter(([k])=>dc.targets[k]!==undefined).map(([k,l])=>`<button type="button" class="chip" data-demo="jump:${k}">${l}</button>`).join('')}</div>
     <div class="note"><a class="plain" href="./">leave the demo and see the real page</a></div>
   </div>` : '';
-  return `${demoPanel}
+  const evPanel = EVENTS.length>1&&!SIMULATED ? `
+  <h2 class="section-title">event</h2>
+  <div class="panel"><div class="chip-row">${EVENTS.map(e=>`<button type="button" class="chip ${e.id===EV.id?'active':''}" data-event="${esc(e.id)}">${esc(e.title)}</button>`).join('')}</div>
+    <div class="note">each event keeps its own follow list.</div></div>` : '';
+  const teamWord = EV.team==='country'?'countries':'teams';
+  return `${demoPanel}${evPanel}
   <h2 class="section-title">following</h2>
   <div class="panel">
-    <input class="field" id="follow" value="${esc(S.follow.join(', '))}" placeholder="names or countries, comma separated" aria-label="following" autocomplete="off" autocapitalize="words">
-    ${unmatchedFollows().map(f=>`<div class="note bad-note">no fighter or country matches “${esc(f)}”</div>`).join('')}
-    <div class="note">partial names work. a country (USA, Poland) follows everyone from it. followed fighters are highlighted everywhere and get a card at the top of next up while they’re still in it.</div>
+    <input class="field" id="follow" value="${esc(S.follow.join(', '))}" placeholder="names or ${teamWord}, comma separated" aria-label="following" autocomplete="off" autocapitalize="words">
+    ${unmatchedFollows().map(f=>`<div class="note bad-note">no fighter or ${EV.team==='country'?'country':'team'} matches “${esc(f)}”</div>`).join('')}
+    <div class="note">partial names work. ${EV.team==='country'?'a country (USA, Poland) follows everyone from it.':'a team name follows everyone from it.'} followed fighters are highlighted everywhere and get a card at the top of next up while they’re still in it.</div>
   </div>
   <h2 class="section-title">appearance</h2>
   <div class="panel">
     <div class="chip-row">${['auto','light','dark'].map(v=>`<button type="button" class="chip ${themeMode()===v?'active':''}" data-theme-set="${v}">${v}</button>`).join('')}</div>
   </div>
-  <h2 class="section-title">projection</h2>
+  ${FLO?`  <h2 class="section-title">projection</h2>
   <div class="panel">
     <div class="fields">
       <label for="breakUntil">break until</label><input class="field" id="breakUntil" type="time" value="${esc(S.breakUntil||'')}">
@@ -643,10 +696,10 @@ function renderSettings(){
       ${['R16','QF','SF','3','F'].map(k=>`<label for="dur-${k}">${ROUND_LABEL[k]||k} minutes</label><input class="field" id="dur-${k}" data-dur="${k}" type="number" inputmode="numeric" min="1" value="${+S.dur[k]||12}">`).join('')}
     </div>
     <div class="note">“break until” is for an intermission the feeds don’t announce: times project from then, and it’s ignored once it passes or a bout goes live. the rest is used only until FloArena publishes the running order; minutes are per match slot, including the changeover.</div>
-  </div>
+  </div>`:''}
   <h2 class="section-title">data</h2>
   <div class="panel">
-    <div class="note" style="margin:0">${DEMO?SOURCE.note:`bracket, results, and mat order come from FloArena (last synced ${synced}). live scores and the clock come from FloArena’s mat feed.`} times are projected from that, never typed in. the follow list and these settings live in this browser only.</div>
+    <div class="note" style="margin:0">${DEMO?SOURCE.note:IBJJF?`brackets, results, mats and times come from ${SOURCE.site} (last synced ${synced}). there is no live scoreboard for this event.`:`bracket, results, and mat order come from FloArena (last synced ${synced}). live scores and the clock come from FloArena’s mat feed.`} ${IBJJF?'nothing is typed in.':'times are projected from that, never typed in.'} the follow list and these settings live in this browser only.</div>
     <div class="actions"><button type="button" class="chip warn" id="reset">reset everything</button></div>
   </div>`;
 }
@@ -659,9 +712,9 @@ function renderStatus(){
   const old = DATA&&eventDay&&ageMin>15 ? ` · <span class="bad">results ${ageMin<90?Math.round(ageMin)+' min':Math.round(ageMin/60)+' h'} old</span>` : '';
   const stale = (DATA&&dataErr ? ' · <span class="bad">stale</span>' : '') + old;
   const n=liveInProgress().length, lingering=n?0:matCards().length;   // the section below shows finished cards for a while; say so rather than "nothing"
-  const liveTxt = liveState==='ok' ? (n?`<b>${n===1?'1 bout':n+' bouts'} on the mats</b>`:lingering?'between bouts':'nothing on the mats') : liveState==='bad' ? `<span class="bad">live feed lost</span>` : `live feed off`;
+  const liveTxt = liveState==='none' ? '' : liveState==='ok' ? (n?`<b>${n===1?'1 bout':n+' bouts'} on the mats</b>`:lingering?'between bouts':'nothing on the mats') : liveState==='bad' ? `<span class="bad">live feed lost</span>` : `live feed off`;
   const simTxt = SIMULATED ? `<span class="bad">${DEMO?'demo':'simulation'}${simSpeed()!==1?' ×'+simSpeed():''}${DATA&&DATA.sim&&DATA.sim.paused?' paused':''}</span> · ` : '';   // never mistakable for the real thing
-  s.innerHTML=`${simTxt}${liveTxt}${stale}<span class="sync"> · ${dataTxt}</span>`;
+  s.innerHTML = liveState==='none' ? `${dataTxt}${stale}` : `${simTxt}${liveTxt}${stale}<span class="sync"> · ${dataTxt}</span>`;
 }
 // a bracket redraw into `root`: keep where the bracket and the chip row were scrolled to (keepX/keepC from before the
 // redraw, -1 for a fresh open), then place a fresh open on the last completed round with the next one peeking in
@@ -711,6 +764,7 @@ function toast(t){ const e=$('#toast'); e.textContent=t; e.classList.add('show')
 document.querySelector('.top').addEventListener('click',e=>{ const b=e.target.closest('[data-tab]'); if(b){ tab = wide()&&b.dataset.tab==='settings'&&tab==='settings' ? 'brackets' : b.dataset.tab; render(); window.scrollTo(0,0); $('#pmain')?.scrollTo(0,0); } });   // in wide mode the header word toggles settings and the bracket
 $('#main').addEventListener('click',e=>{
   const dm=e.target.closest('[data-demo]'); if(dm){ demoControl(dm.dataset.demo); return; }
+  const evb=e.target.closest('[data-event]'); if(evb){ pickEvent(evb.dataset.event); return; }
   const bd=e.target.closest('[data-bdiv]'); if(bd){ S.bracketDiv=bd.dataset.bdiv; bracketFresh=true; save(); render(); return; }
   const cp=e.target.closest('[data-copy]'); if(cp){ copyText(cp.dataset.copy); return; }
   const th=e.target.closest('[data-theme-set]'); if(th){ setThemeMode(th.dataset.themeSet); render(); return; }
@@ -719,6 +773,12 @@ $('#main').addEventListener('click',e=>{
     else{ e.target.dataset.armed='1'; e.target.textContent='tap again to reset the follow list and settings'; setTimeout(()=>{ if(e.target.isConnected){ delete e.target.dataset.armed; e.target.textContent='reset everything'; } },4000); }
     return; }
 });
+// typing in the division search redraws only the chip row, so the box keeps its focus
+$('#main').addEventListener('input',e=>{ if(e.target.id!=='divq') return; S.divq=e.target.value; save(); const c=$('#chipbox'), d=currentDiv(); if(c&&d){ c.innerHTML=chipsHtml(d); c.scrollLeft=0; } });
+function pickEvent(id){ if(id===EV.id) return; try{ localStorage.setItem('bjjTracker.event',id); }catch(e){} location.href='./?event='+encodeURIComponent(id); }
+function renderTitle(){ const t=$('#title'); if(!t) return; document.title=`${EV.title} — ${EV.place}`;
+  t.innerHTML = EVENTS.length>1&&!SIMULATED ? `<span class="pick"><select id="evpick" aria-label="event">${EVENTS.map(e=>`<option value="${esc(e.id)}" ${e.id===EV.id?'selected':''}>${esc(e.title)}</option>`).join('')}</select></span>` : `${esc(EV.title)} <span class="muted">${esc(EV.place)}</span>`;
+  const sel=$('#evpick'); if(sel&&sel.addEventListener) sel.addEventListener('change',()=>pickEvent(sel.value)); }
 $('#main').addEventListener('change',e=>{
   const t=e.target;
   if(t.id==='follow'){ S.follow=t.value.split(',').map(x=>x.trim()).filter(Boolean); save(); }
@@ -730,11 +790,11 @@ $('#main').addEventListener('change',e=>{
 // entry point. A test harness sets window.QUEUE_TEST to a callback and gets the engine instead of a boot.
 if(typeof window.QUEUE_TEST==='function') window.QUEUE_TEST({queue, S, SIM, DEMO, fmtResult, liveResult, setData:d=>{DATA=d; forgetConfirmed();}, setLive:l=>{LIVE=l; rememberFinished();}, forget:()=>SEEN.clear(), seen:()=>SEEN.size});
 else {
-  loadState(); restoreSeen(); loadData(); loadLive();
+  renderTitle(); loadState(); restoreSeen(); loadData(); loadLive();
   // refresh loops: results every 60 s, live mats every 15 s (3 s and 1.5 s in a simulation, which runs many times
   // faster than a real day); the settings tab is left alone while you type
   const every=(fn,ms)=>{ const tick=()=>{ if(!quiet()) fn(); setTimeout(tick,ms); }; setTimeout(tick,ms); };
-  every(loadData, SIMULATED?3000:60000); every(loadLive, SIMULATED?1500:15000);
+  every(loadData, SIMULATED?3000:IBJJF?120000:60000); every(loadLive, SIMULATED?1500:15000);
   document.addEventListener('visibilitychange',()=>{ if(!document.hidden){ loadData(); loadLive(); } });
   if(window.matchMedia) window.matchMedia('(min-width:1000px)').addEventListener('change',()=>{ if(tab==='next'&&wide()) tab='brackets'; render(); });   // rotating a tablet swaps layouts
 }

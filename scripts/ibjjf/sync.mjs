@@ -1,0 +1,53 @@
+#!/usr/bin/env node
+// bjjcompsystem.com -> data/<event>/results.json, in the shape scripts/sync.mjs writes for FloArena, plus a mat
+// and a time on every bout (IBJJF publishes both). No dependencies.
+// Run: node scripts/ibjjf/sync.mjs [eventId] [--full]
+// A pass re-reads only divisions that still have a fight to run; --full re-reads all of them.
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { parseSchedule, parseBracket } from './parse.mjs';
+
+const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+const EVENTS = new Function(fs.readFileSync(path.join(ROOT, 'events.js'), 'utf8') + ';return EVENTS')();
+const args = process.argv.slice(2), full = args.includes('--full');
+const ev = EVENTS.find(e => e.id === (args.find(a => !a.startsWith('-')) || EVENTS.find(e => e.source === 'ibjjf').id));
+if (!ev || ev.source !== 'ibjjf') { console.error('not an IBJJF event'); process.exit(1); }
+const BASE = `https://www.bjjcompsystem.com/tournaments/${ev.ibjjf}`, OUT = path.join(ROOT, ev.data);
+const UA = 'Mozilla/5.0 (compatible; bjj-tournament-tracker sync)';
+
+async function get(p) {
+  for (let i = 0; ; i++) {
+    try { const r = await fetch(`${BASE}/${p}`, { headers: { 'User-Agent': UA, Accept: 'text/html' } }); if (!r.ok) throw new Error(`${r.status} for ${p}`); return await r.text(); }
+    catch (e) { if (i >= 2) throw e; await new Promise(r => setTimeout(r, 1500 * (i + 1))); }
+  }
+}
+const title = s => s.split('/').map(x => x.trim()).map(x => /^[A-Z]+$/.test(x) ? x[0] + x.slice(1).toLowerCase() : x).join(' ');   // "Adult / Male / BLUE / Rooster" -> "Adult Male Blue Rooster"
+
+let prev = null; try { prev = JSON.parse(fs.readFileSync(OUT, 'utf8')); } catch (e) {}
+const prevById = new Map((prev?.divs || []).map(d => [d.id, d]));
+const cats = parseSchedule(await get('schedule'));
+if (!cats.length) { console.error('the schedule page listed no divisions; leaving the file alone'); process.exit(1); }
+const year = ev.days[0].slice(0, 4), divs = new Array(cats.length); let fetched = 0, failed = 0;
+const todo = cats.map((c, i) => [c, i]);
+await Promise.all(Array.from({ length: 4 }, async () => {
+  for (let job; (job = todo.shift());) {
+    const [c, i] = job, id = 'c' + c.id, old = prevById.get(id);
+    if (old && old.done && !full) { divs[i] = old; continue; }
+    try {
+      const b = parseBracket(await get(`categories/${c.id}`), { year, utcOffset: ev.utcOffset }); fetched++;
+      if (!b) { divs[i] = old || null; continue; }
+      const parts = c.name.split('/').map(x => x.trim());
+      divs[i] = { id, name: title(c.name), sex: /female/i.test(parts[1] || '') ? 'w' : 'm', kind: 'ibjjf', size: b.size, done: b.done, rounds: b.rounds, third: null };
+    } catch (e) { failed++; divs[i] = old || null; console.error(`division ${c.id}: ${e.message}`); }
+  }
+}));
+const list = divs.filter(Boolean);
+const body = d => JSON.stringify(d.divs);
+const out = { updated: new Date().toISOString(), event: { id: ev.id, source: 'ibjjf', tournament: ev.ibjjf }, mats: [], divs: list };
+const bouts = list.reduce((n, d) => n + d.rounds.reduce((m, r) => m + r.bouts.filter(b => b.n).length, 0), 0);
+const decided = list.reduce((n, d) => n + d.rounds.reduce((m, r) => m + r.bouts.filter(b => b.n && b.decided).length, 0), 0);
+console.log(`${list.length} divisions (${fetched} read, ${failed} failed), ${decided}/${bouts} fights decided`);
+// unchanged: leave the file alone, except for a heartbeat every 10 minutes so the page can tell a quiet spell from a dead sync
+if (prev && body(prev) === body(out) && Date.now() - new Date(prev.updated).getTime() < 10 * 60000) { console.log('no change'); process.exit(0); }
+fs.mkdirSync(path.dirname(OUT), { recursive: true }); fs.writeFileSync(OUT, JSON.stringify(out));

@@ -1,0 +1,73 @@
+// Pure parsers for bjjcompsystem.com's server-rendered pages (see docs/ibjjf-data-sources.md). No Node imports.
+// A division's page is one or more 16-slot brackets whose match cards carry id='match-<bracket>-<pos>', pos being
+// a position in a 16-slot tree (1-8 first round, 9-12, 13-14, 15); a small division uses only the top positions.
+// Divisions over 16 people are 2, 4 or 8 such brackets plus a last "Finals" bracket of that many slots.
+const un = s => String(s ?? '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
+const ROUNDS = ['F', 'SF', 'QF', 'R16', 'R32', 'R64', 'R128'];   // counted back from the final
+const lvl = pos => pos >= 15 ? 3 : pos >= 13 ? 2 : pos >= 9 ? 1 : 0;           // depth inside one 16-slot bracket
+const base = [1, 9, 13, 15];
+
+// the schedule page: every division with its bracket id and each day's estimated start
+export function parseSchedule(html) {
+  const out = new Map();
+  for (const m of html.matchAll(/href="\/tournaments\/\d+\/categories\/(\d+)">([^<]+)<span>([^<]*)<\/span>/g)) {
+    const id = m[1], name = un(m[2]);
+    if (!out.has(id)) out.set(id, { id, name, starts: [] });
+    out.get(id).starts.push(un(m[3]));
+  }
+  return [...out.values()];
+}
+
+// "Sat 12/12 at 03:04 PM" -> ISO in the venue's zone
+export function whenIso(text, year, utcOffset) {
+  const m = String(text || '').match(/(\d{1,2})\/(\d{1,2}) at (\d{1,2}):(\d{2}) ([AP]M)/i); if (!m) return null;
+  let h = +m[3] % 12; if (/pm/i.test(m[5])) h += 12;
+  const p = n => String(n).padStart(2, '0');
+  return `${year}-${p(m[1])}-${p(m[2])}T${p(h)}:${m[4]}:00${utcOffset}`;
+}
+
+function competitor(chunk) {
+  if (/match-card__bye/.test(chunk)) return { bye: true };
+  const name = (chunk.match(/match-card__competitor-name'>([^<]*)/) || [])[1];
+  if (!name) { const w = [...chunk.matchAll(/match-card__child-where'>([^<]*)/g)].map(x => un(x[1])).filter(x => x && x !== '-'); return { wait: w[0] || null }; }
+  const seed = +(chunk.match(/match-card__competitor-n'>\s*(\d+)/) || [])[1] || null;
+  return { p: { name: un(name), seed, team: un((chunk.match(/match-card__club-name'>([^<]*)/) || [])[1]) }, lost: /match-competitor--loser/.test(chunk) };
+}
+
+// one division page -> {name, rounds:[{name,bouts}], size, done}. `ctx`: {year, utcOffset}
+export function parseBracket(html, ctx) {
+  const labels = [...html.matchAll(/<span class='category-title__label[^']*'>([\s\S]*?)<\/span>/g)].map(m => un(m[1].replace(/<[^>]+>/g, '')));
+  const cards = new Map(); let nb = 0;
+  for (const part of html.split("<div class='tournament-category__match'>").slice(1)) {
+    const id = part.match(/id='match-(\d+)-(\d+)'/); if (!id) continue;
+    const b = +id[1], pos = +id[2]; nb = Math.max(nb, b);
+    const head = part.match(/bracket-match-header__fight'>FIGHT (\d+):<\/span>\s*Mat (\d+)/);
+    const when = (part.match(/bracket-match-header__when'>([^<]*)/) || [])[1];
+    const body = part.slice(part.indexOf("class='match-card "));
+    const [ca, cb] = body.split('<hr>');
+    cards.set(`${b}-${pos}`, { b, pos, fight: head ? head[1] : null, mat: head ? +head[2] : null, at: when ? whenIso(when, ctx.year, ctx.utcOffset) : null, A: competitor(ca || ''), B: competitor(cb || '') });
+  }
+  if (!cards.size) return null;
+  const subs = nb > 1 ? nb - 1 : 1;                       // 16-slot brackets feeding the last one
+  const finals = nb > 1 ? nb : null;
+  const minPos = b => Math.min(...[...cards.values()].filter(c => c.b === b).map(c => c.pos));
+  const subLvl0 = lvl(minPos(1));                         // a small division starts above the first round
+  const rounds = [];
+  for (let l = subLvl0; l <= 3; l++) { const per = 8 >> l, bouts = []; for (let s = 1; s <= subs; s++) for (let k = 0; k < per; k++) bouts.push(cards.get(`${s}-${base[l] + k}`) || null); rounds.push(bouts); }
+  if (finals) for (let l = lvl(minPos(finals)); l <= 3; l++) { const per = 8 >> l, bouts = []; for (let k = 0; k < per; k++) bouts.push(cards.get(`${finals}-${base[l] + k}`) || null); rounds.push(bouts); }
+  const day = iso => iso ? iso.slice(0, 10) : 'x';
+  const bout = c => {
+    if (!c) return { n: null, a: null, b: null, w: null, decided: true, bye: true, result: null, winType: null, mat: null, at: null, video: null };
+    const a = c.A.p || null, b = c.B.p || null, bye = !!(c.A.bye || c.B.bye) || !c.fight && (!a || !b) && !c.A.wait && !c.B.wait;
+    let w = null, decided = false;
+    if (bye) { decided = true; w = a && !b ? 0 : b && !a ? 1 : null; }
+    else if (c.A.lost || c.B.lost) { decided = true; w = c.A.lost && c.B.lost ? null : c.A.lost ? 1 : 0; }
+    const o = { n: c.fight ? `${day(c.at)}/${c.mat}/${c.fight}` : null, no: c.fight, a, b, w, decided, result: null, winType: null, mat: c.mat, at: c.at, video: null };
+    if (bye) o.bye = true;
+    if (c.A.wait) o.aWait = c.A.wait; if (c.B.wait) o.bWait = c.B.wait;
+    return o;
+  };
+  const named = rounds.map((bouts, i) => ({ name: ROUNDS[rounds.length - 1 - i], bouts: bouts.map(bout) }));
+  const people = new Set(); for (const r of named) for (const b of r.bouts) for (const p of [b.a, b.b]) if (p) people.add(p.name);
+  return { labels, rounds: named, size: people.size, done: /class='podium'/.test(html) || named.every(r => r.bouts.every(b => b.decided)) };
+}

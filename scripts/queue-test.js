@@ -5,7 +5,7 @@ const fs=require('fs'); const path=require('path');
 const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
 const m=html.match(/<script id="app">([\s\S]*?)<\/script>/g);
 if(!m||m.length!==1) throw new Error(`expected exactly one <script id="app"> block, found ${m?m.length:0}`);
-const src=m[0].replace(/^<script id="app">/,'').replace(/<\/script>$/,'');
+const src=fs.readFileSync(path.join(__dirname,'..','events.js'),'utf8')+'\n'+m[0].replace(/^<script id="app">/,'').replace(/<\/script>$/,'');   // events.js is a classic script the page loads first
 
 // ---- stubs: the engine never touches the DOM in queue(), but the script's top level references these
 function load(location){
@@ -124,5 +124,25 @@ ok(load({hostname:'192.168.1.20',search:'?sim=1'}).SIM===true && load({hostname:
   ok(lr(L(1,'0-3','1','SCORE'))==='3-0 on points', 'J: a blue (bottom-slot) win reads winner-first: '+lr(L(1,'0-3','1','SCORE')));
   ok(lr(L(0,'0-0','TB1','SCORE'))==='won in overtime' && lr(L(0,'0-0','TB1','REF'))==='referee decision · overtime', 'J: overtime reaches live-sourced results through the period field');
   ok(lr(L(0,null,'1',null))==='', 'J: a feed entry with no finish yields empty text, not dangling separators'); }
+
+// K) an IBJJF event (?event=nogiworlds2026): the source gives every fight a mat and a time, so the queue is those
+//    fights in time order with nothing projected; byes and decided fights are not in it; a waiting slot keeps the
+//    site's own wording instead of a propagated name
+{ const ib=load({hostname:'brackets.gracklefighter.com',search:'?event=nogiworlds2026'});
+  const soon=m=>new Date(Date.now()+m*60000).toISOString();
+  const B=(no,mat,at,a,b,extra={})=>({n:`d/${mat}/${no}`,no:String(no),a,b,w:null,decided:false,result:null,winType:null,mat,at,video:null,...extra});
+  ib.setData({updated:new Date().toISOString(),event:{},mats:[],divs:[
+    {id:'c1',name:'Adult Male Black Middle',sex:'m',kind:'ibjjf',size:3,done:false,third:null,rounds:[
+      {name:'SF',bouts:[B(32,22,soon(30),P('Two',2,'Club B'),P('Three',3,'Club C')), B(36,22,soon(60),P('One',1,'Club A'),null,{bWait:'Defeated of Fight 32, Mat 22'})]},
+      {name:'F',bouts:[B(39,22,soon(90),null,null,{aWait:'Winner of Fight 36, Mat 22',bWait:'Winner of Fight 32, Mat 22'})]}]},
+    {id:'c2',name:'Adult Female Black Light',sex:'w',kind:'ibjjf',size:3,done:false,third:null,rounds:[
+      {name:'SF',bouts:[B(1,5,soon(10),P('A',1,'X'),P('B',2,'Y')), {n:null,no:null,a:P('C',3,'X'),b:null,w:0,decided:true,bye:true,mat:null,at:null}]},
+      {name:'F',bouts:[B(1,6,soon(45),null,P('C',3,'X'),{aWait:'Winner of Fight 1, Mat 5'})]}]},
+  ]});
+  const q=ib.queue();
+  ok(q.mode==='source' && q.list.map(x=>x.bout.no+'@'+x.mat).join()==='1@5,32@22,1@6,36@22,39@22', 'K: IBJJF fights queue at the source\'s times, byes left out: '+q.list.map(x=>x.bout.no+'@'+x.mat).join());
+  ok(q.list[3].b.tbd && q.list[3].b.label==='loser of #32 on mat 22' && q.list[4].a.label==='winner of #36 on mat 22', 'K: a waiting slot reads as the site words it');
+  ok(q.list[2].b.name==='C' && q.list[2].mat===6, 'K: fight 1 on mat 6 is not fight 1 on mat 5');
+  ok(api0.queue().mode!=='source', 'K: the default event still projects its own schedule'); }
 
 console.log(`ALL QUEUE CHECKS PASSED (${checks} checks)`);
