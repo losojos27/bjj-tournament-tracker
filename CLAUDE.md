@@ -355,8 +355,8 @@ the look depends on" are binding:
   A box's header line is .7rem on every event. Type sizes must stay identical across events.
 - An up-next row is stacked, not two columns (Lee, Dec 11: the big time column wasted space):
   a small line with the time in bold, then mat and fight number (IBJJF); the division on
-  the second line; the round on the third; then the two fighters at full width. Each of the
-  three starts its own line, never run on from the one before. A faint dotted rule, the same as the
+  the second line, never run on from the first; then the two fighters at full width; and the
+  round at the tile's bottom right. A faint dotted rule, the same as the
   one between the fighters, separates the heading lines from the first fighter.
 - The two fighters of a bout are separated by a little space and a faint dotted rule
   (`--hairline-strong`), in bracket boxes and up-next rows on every event: Lee asked for it on
