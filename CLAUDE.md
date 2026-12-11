@@ -354,8 +354,8 @@ the look depends on" are binding:
   and mat cards, .84rem in bracket boxes and the wide column, 1.2rem on follow-card titles.
   A box's header line is .7rem on every event. Type sizes must stay identical across events.
 - An up-next row is stacked, not two columns (Lee, Dec 11: the big time column wasted space):
-  one small flowing line, the time in bold then mat, fight number (IBJJF) and division, and
-  under it the two fighters at the row's full width.
+  a small line with the time in bold, then mat and fight number (IBJJF); the whole division
+  on the line below it, never run on from the first; then the two fighters at full width.
 - The two fighters of a bout are separated by a little space and a faint dotted rule
   (`--hairline-strong`), in bracket boxes and up-next rows on every event: Lee asked for it on
   Dec 11, so it is a sanctioned exception to "no borders on content surfaces".
