@@ -138,7 +138,7 @@ So: where ADCC shows a flag, a club event shows a small dot (the flags worked as
 separate the two fighters; Lee, Dec 11) and the full team name in small type under the
 fighter's name (`teamHtml()`; boxes, up-next rows, follow cards), which
 Lee chose on Dec 11 after trying the name on the right and then initials on the left. That adds
-two lines per bracket box, so `html.club` raises `--pitch` to 118px (boxes there are ~106px).
+two lines per bracket box, so `html.club` raises `--pitch` to 128px (boxes there are ~112px).
 Where ADCC
 shows how a bout was won, a finished IBJJF box shows when and where it ran. A follow entry
 matches a club name. Division buttons carry no medal on any event (Lee, Dec 11: "cheesy"). Follow matching
@@ -348,6 +348,15 @@ the look depends on" are binding:
 
 - Fighter names are deliberately small on every event (Lee, Dec 11): `--fs-name` .88rem in rows
   and mat cards, .84rem in bracket boxes and the wide column, 1.2rem on follow-card titles.
+  A box's header line is .7rem on every event. Type sizes must stay identical across events.
+- The two fighters of a bout are separated by a little space and a faint dotted rule
+  (`--hairline-strong`), in bracket boxes and up-next rows on every event: Lee asked for it on
+  Dec 11, so it is a sanctioned exception to "no borders on content surfaces".
+- A loser's name is `--text-secondary` with the strike-through, a step brighter than the
+  muted subtext (team names, header lines), so the two don't read as the same thing.
+- A result too long for a box's header line (over ~31 characters with the bout number) wraps
+  under the number and makes that box ~17px taller than its neighbours. Left that way on
+  purpose: cutting the text was tried on Dec 11 and lost the end of the result.
 - One typeface (JetBrains Mono, self-hosted), no borders or shadows on content surfaces,
   achromatic accent, near-square corners, no uppercase or letter-spaced labels, pills only for
   controls. Root size is bumped to 17px and the type tokens raised for phone use.
