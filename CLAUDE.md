@@ -360,6 +360,9 @@ the look depends on" are binding:
   Lee: the round right-aligned, and a dot floating in a stretchy gap
   (`ROUND_SHORT`: of 32, of 16, quarter, semi, final). Faint dotted rules sit under the first
   line, between the fighters and above the last line.
+- An empty slot sits where a fighter would, behind the bullet on club events and behind the
+  flag's space on ADCC. "bye" reads at name size; a slot waiting on an earlier fight
+  ("winner of mat 22 fight 39", "semifinal 1 winner") reads at the team-name size (.68rem).
 - The two fighters of a bout are separated by a little space and a faint dotted rule
   (`--hairline-strong`), in bracket boxes and up-next rows on every event: Lee asked for it on
   Dec 11, so it is a sanctioned exception to "no borders on content surfaces".

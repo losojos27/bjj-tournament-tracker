@@ -84,6 +84,8 @@
   .name:active{background:var(--bg-card-hover)}
   .name:focus-visible{outline:2px solid var(--accent-soft);outline-offset:1px}
   .name.tbd{color:var(--text-muted);font-style:italic;cursor:default}
+  .name.tbd.wait .nm{font-size:.68rem}
+  .name.tbd .dot{align-self:center;margin-top:0}
   .name.win{color:var(--win);font-weight:600}
   .name.lose{color:var(--lose);text-decoration:line-through}
   .name.follow{font-weight:650}   /* the follow colour is the row/box tint, so a followed winner still reads green and a loser struck */
@@ -475,7 +477,9 @@ function ago(ts){ const m=Math.round((Date.now()-ts)/60000); if(m<1) return 'jus
 const $=s=>document.querySelector(s);
 function esc(s){ return String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
 function pName(p,mo,s,opts={}){
-  if(p.tbd) return `<span class="name tbd">${esc(p.label)}</span>`;
+  // an empty slot sits where a fighter would: behind the bullet (or the flag's space). A bye reads at name size; a slot
+  // still waiting on an earlier fight ("winner of mat 22 fight 39") reads at the small subtext size.
+  if(p.tbd) return `<span class="name tbd ${p.label==='bye'?'bye':'wait'}">${CLUB?'<span class="dot"></span>':flagHtml('')}<span class="nm">${esc(p.label)}</span></span>`;
   const c=['name', isFollow(p)?'follow':'', mo.w===s?'win':'', (mo.w!==null&&mo.w!==s)?'lose':''].join(' ');
   const seed='';   // seeds stay in the data but read as scores on screen
   return `<button type="button" class="${c}" data-copy="${esc(p.name)}" title="copy name">${CLUB?'<span class="dot"></span>':flagHtml(p.team)}${seed}${CLUB?`<span class="nmw"><span class="nm">${esc(p.name)}</span>${teamHtml(p.team)}</span>`:`<span class="nm">${esc(p.name)}</span>`}</button>`;
