@@ -100,7 +100,7 @@
   .row.fol .tm,.bx.fol .tm,.panel.follow-card .tm{color:var(--text-primary)}
   .dsel{display:flex;flex-wrap:wrap;gap:6px;padding:2px 0 8px}   /* division picker for an event with too many divisions for buttons */
   .dsel select{font:inherit;font-size:.88rem;color:var(--text-primary);background:var(--chip-bg);border:0;border-radius:var(--radius-pill);padding:6px 10px;-webkit-appearance:menulist;appearance:menulist;cursor:pointer;outline:none;max-width:100%}
-  .cls{font-size:var(--fs-meta);color:var(--text-muted);margin:0 0 6px 2px}   /* the chosen division's age and weight range */
+  .cls{font-size:var(--fs-meta);color:var(--text-muted);margin:8px 0 0 2px}   /* the chosen division's age and weight range */
   .dsel{padding-bottom:14px}
   .dsel select:focus-visible{box-shadow:0 0 0 2px var(--accent-soft)}
   html.club .bracket{--pitch:128px}   /* two more small lines per box */
@@ -668,8 +668,7 @@ function partRank(k,v){ if(k==='age'){ const n=+(v.match(/\d+/)||[0])[0]; return
   const i=(DSEL_ORDER[k]||[]).indexOf(v); return i<0?900:i; }
 function divSelectsHtml(div){
   const cur=divParts(div); if(!cur) return '';
-  const cl=classLine(div);   // above the drop-downs, so on a phone (where they wrap to two rows) nothing lands between them and the round headings
-  return `${cl?`<div class="cls">${esc(cl)}</div>`:''}<div class="dsel">${DSEL.map(([k,label])=>{ const vals=[...new Set(divs().map(d=>divParts(d)).filter(Boolean).map(p=>p[k]))].sort((a,b)=>partRank(k,a)-partRank(k,b)||a.localeCompare(b));
+  return `<div class="dsel">${DSEL.map(([k,label])=>{ const vals=[...new Set(divs().map(d=>divParts(d)).filter(Boolean).map(p=>p[k]))].sort((a,b)=>partRank(k,a)-partRank(k,b)||a.localeCompare(b));
     return `<select data-dsel="${k}" aria-label="${label}">${vals.map(v=>`<option ${v===cur[k]?'selected':''}>${esc(v)}</option>`).join('')}</select>`; }).join('')}${partSelectHtml(div)}</div>`;   // nothing sits between this row and the round headings (Lee, Dec 11)
 }
 // a drop-down changed: the division with that value that keeps as many of the other three as it can (age first, then
@@ -737,6 +736,7 @@ function renderBrackets(){
   }
   h+=`</div></div></div>`;
   if(div.third) h+=`<div class="bracket" style="--n1:1;margin-top:4px"><div class="col"><h3>3rd place</h3><div class="slot single">${box(matchObj(div,'3',0))}</div></div></div>`;
+  const cl=many?classLine(div):''; if(cl) h+=`<div class="cls">${esc(cl)}</div>`;   // the division's age and weight range, under the bracket (Lee, Dec 11)
   h+=`<div class="note bnote">the green name won. tap a name to copy it${FLO?'; tap a result to watch the bout on FloGrappling':DATA.streams?'; tap a time to watch that mat’s live stream on FloGrappling':''}.</div>`;
   return h;
 }
