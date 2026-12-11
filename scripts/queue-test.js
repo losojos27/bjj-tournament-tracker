@@ -143,6 +143,16 @@ ok(load({hostname:'192.168.1.20',search:'?sim=1'}).SIM===true && load({hostname:
   ok(q.mode==='source' && q.list.map(x=>x.bout.no+'@'+x.mat).join()==='1@5,32@22,1@6,36@22,39@22', 'K: IBJJF fights queue at the source\'s times, byes left out: '+q.list.map(x=>x.bout.no+'@'+x.mat).join());
   ok(q.list[3].b.tbd && q.list[3].b.label==='loser of mat 22 fight 32' && q.list[4].a.label==='winner of mat 22 fight 36', 'K: a waiting slot reads as the site words it');
   ok(q.list[2].b.name==='C' && q.list[2].mat===6, 'K: fight 1 on mat 6 is not fight 1 on mat 5');
-  ok(api0.queue().mode!=='source', 'K: the default event still projects its own schedule'); }
+  ok(api0.queue().mode!=='source', 'K: the default event still projects its own schedule');
+  // the four drop-downs: changing one keeps as many of the others as exist
+  const D=(id,name)=>({id,name,sex:'m',kind:'ibjjf',size:0,done:true,third:null,rounds:[{name:'F',bouts:[]}]});
+  ib.setData({updated:new Date().toISOString(),event:{},mats:[],divs:[D('a','Adult Male Black Middle'),D('b','Adult Male Black Heavy'),D('c','Adult Female Black Middle'),D('d','Master 1 Male Black Heavy'),D('e','Master 1 Female Brown Light'),D('f','Juvenile 1 Male Blue Middle')]});
+  ib.S.bracketDiv='a';
+  ok(ib.pickByPart('weight','Heavy').id==='b', 'K: weight changed: same age, gender and belt');
+  ok(ib.pickByPart('sex','Female').id==='c', 'K: gender changed: same age, belt and weight');
+  ok(ib.pickByPart('age','Master 1').id==='d', 'K: age changed to one with no middleweight: gender and belt kept over weight');
+  ib.S.follow=['cassio','six blades'];
+  ok(ib.isFollow({name:'Cássio Felipe',team:'X'}) && ib.isFollow({name:'Someone',team:'Six Blades Jiu-Jitsu'}) && !ib.isFollow({name:'Someone',team:'X'}), 'K: a follow entry matches a name without its accents, or a team');
+  ok(ib.pickByPart('belt','Brown').id==='e' && ib.pickByPart('belt','White')===null, 'K: the only brown division; a value no division has picks nothing'); }
 
 console.log(`ALL QUEUE CHECKS PASSED (${checks} checks)`);

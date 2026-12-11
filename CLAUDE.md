@@ -73,7 +73,7 @@ the engine (`queue`, `S`, `SIM`, `DEMO`, `fmtResult`, `liveResult`, `setData`, `
 (a stubbed `document`/`window`, so `render()` never runs there — UI changes are checked in a
 browser against the demo, not by the harness). The three Node test files are each one script with
 sequential `ok()` checks that throw on the first failure; there is no per-test selection, so
-run the whole file (`node scripts/queue-test.js`, 38 checks in scenarios A–K; K is the IBJJF
+run the whole file (`node scripts/queue-test.js`, 43 checks in scenarios A–K; K is the IBJJF
 event). The harness prepends `events.js` to the app script, as the page loads it first.
 `scripts/sync-loop-test.sh` is a shell integration test, also run whole. On Lee's Mac it fails
 (seen Dec 11, with and without that day's changes): the global pre-push secret hook slows each
@@ -129,9 +129,15 @@ time and mat, nothing projected, no intermission rule. `slot()` shows `aWait`/`b
 (`liveState` `'none'`), so no mat cards and no live results; the status line is just the sync
 time. An undecided fight more than an hour past its time drops out of up next unless a
 followed fighter is in it (the site leaves fights that never ran undecided). With more than 24
-divisions the chip row gains a search box (`#divq`, matches division and fighter names,
-accents ignored; sized like a division button, Lee, Dec 11); with nothing typed the row is every division, followed fighters' first
-(Lee, Dec 11: hiding the rest behind the search read as missing divisions). Lee's rule for a new event (Dec 11): the ADCC page is the spec, "exactly the same, just
+divisions (`MANY_DIVS`) the row of division buttons is replaced by four drop-downs, age,
+gender, belt and weight, the way IBJJF names a division (Lee, Dec 11: buttons don't work for
+402, and a search box was tried first and rejected). The parts come from the division's name
+(`divParts()`); not every combination exists, so a change keeps as many of the other three
+as it can, age first (`pickByPart()`). The only buttons left are the followed fighters'
+divisions. Follow matching ignores accents everywhere (`fold()`). `fmt()` puts the weekday on
+a time that isn't today. The results file is about 1.5 MB (170 KB gzipped) and the page polls
+it every 2 minutes.
+Lee's rule for a new event (Dec 11): the ADCC page is the spec, "exactly the same, just
 different tournaments and fighters"; the only differences allowed are where the source has no
 such data, each one told to him up front and filled with the nearest thing the source has.
 So: where ADCC shows a flag, a club event shows a small dot (the flags worked as bullets that
