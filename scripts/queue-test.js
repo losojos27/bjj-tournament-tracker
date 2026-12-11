@@ -166,6 +166,14 @@ ok(load({hostname:'192.168.1.20',search:'?sim=1'}).SIM===true && load({hostname:
     ib.PART.big='fin'; ok(shape()==='F:0-1', 'K: the finals bracket is the rounds after the 16-slot brackets');
     ib.PART.big='all'; ok(shape()==='R32:0-16,R16:0-8,QF:0-4,SF:0-2,F:0-1', 'K: all brackets is the whole tree');
     ib.S.follow=['r11a']; ok(ib.defaultPart(big)==='b1', 'K: a followed fighter in the second half opens bracket 2');
-    ib.S.follow=['fa']; ok(ib.defaultPart(big)==='fin', 'K: a followed fighter whose next fight is the final opens the finals'); } }
+    ib.S.follow=['fa']; ok(ib.defaultPart(big)==='fin', 'K: a followed fighter whose next fight is the final opens the finals'); }
+  // the line under the selector: who the division is for
+  { const D2=name=>({id:name,name,sex:'m',kind:'ibjjf',size:0,done:true,third:null,rounds:[{name:'F',bouts:[]}]});
+    const names=['Adult Male Black Rooster','Adult Male Black Middle','Adult Male Black Ultra Heavy','Juvenile 1 Male Blue Light','Master 3 Female Brown Light'];
+    ib.setData({updated:'',event:{},mats:[],divs:names.map(D2),classes:{ages:{Adult:'2008 and earlier',Juvenile1:'2010'},weights:{'Adult/Male/Rooster':122.6,'Adult/Male/Light':162.6,'Adult/Male/Middle':175.6,'Adult/Male/Super Heavy':215,'Juvenile1/Male/Light':136}}});
+    const line=n=>ib.classLine(D2(n));
+    ok(line(names[1])==='age 18+ (born 2008 or earlier) · 162.6 to 175.6 lb', 'K: a middle class: the limit below to its own: '+line(names[1]));
+    ok(line(names[0])==='age 18+ (born 2008 or earlier) · up to 122.6 lb' && line(names[2])==='age 18+ (born 2008 or earlier) · over 215 lb', 'K: the lightest and the unlimited top class: '+line(names[2]));
+    ok(line(names[3])==='age 16 (born 2010) · up to 136 lb' && line(names[4])==='', 'K: one birth year; nothing known says nothing: '+line(names[3])); } }
 
 console.log(`ALL QUEUE CHECKS PASSED (${checks} checks)`);

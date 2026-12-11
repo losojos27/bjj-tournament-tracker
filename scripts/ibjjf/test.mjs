@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Checks the bjjcompsystem.com parsers against hand-written markup in the site's shape (no real pages or names
 // are kept in the repo). Run: node scripts/ibjjf/test.mjs
-import { parseSchedule, parseBracket, whenIso, parseDayIds, parseStreams } from './parse.mjs';
+import { parseSchedule, parseBracket, whenIso, parseDayIds, parseStreams, parseWeights, parseAges } from './parse.mjs';
 let checks = 0; const ok = (c, m) => { checks++; if (!c) throw new Error('FAILED: ' + m); };
 const comp = (n, name, club, lost) => `<span class='match-card__competitor-n'>${n}</span>\n<span class='match-card__competitor-description${lost ? ' match-competitor--loser' : ''}'>\n<div class='match-card__competitor-name'>${name}</div>\n<div class='match-card__club-name'>${club}</div>\n</span>`;
 const wait = t => `<span class='match-card__child-description'>\n<div class='match-card__child-where'>${t}</div>\n<div class='match-card__child-where'>-</div>\n</span>`;
@@ -59,4 +59,10 @@ const col = (mat, href) => `<li class='sliding-columns__column'>\n<div class='st
 const st = parseStreams('<ul>' + col(1, 'https://www.flograppling.com/live/1?streamId=10&amp;utm_medium=partner&amp;contract_id=abc&amp;utm_term=mat.1') + col(2, '') + col(3, 'https://evil.example/live/1?flograppling.com') + col(4, 'http://www.flograppling.com/live/1') + '</ul>');
 ok(st['1'] === 'https://www.flograppling.com/live/1?streamId=10&contract_id=abc', 'a mat\'s stream link, tracking parameters dropped: ' + st['1']);
 ok(st['2'] === null && st['3'] === null && st['4'] === null, 'no link, another site\'s link and a non-https link all mean no stream');
+// weight limits and years of birth from ibjjf.com
+const w = parseWeights('<h4>Adult / Male / Middle (175.60lb)</h4><p>Black / Adult / Male / Middle (175.60lb)</p><h4>Master 1 / Female / Light Feather (114.00lb)</h4><h4>Juvenile 2 / Male / Ultra Heavy</h4><h4>Adult / Male / Heavy (202.00lb)</h4>');
+ok(w['Adult/Male/Middle'] === 175.6 && w['Master1/Female/Light Feather'] === 114 && w['Adult/Male/Heavy'] === 202 && Object.keys(w).length === 3, 'weight limits by age, gender and class; a class with no limit is absent: ' + JSON.stringify(w));
+const ag = parseAges('<table><tr><th>Year Of Birth</th><th>Age Division</th><th>Belt</th></tr><tr><td>2010</td><td>Juvenile1</td><td>Blue</td></tr><tr><td>2008 and earlier</td><td>Adult</td><td>Blue</td></tr><tr><td>1996 and earlier</td><td>Master 1</td><td>x</td></tr></table><table><tr><td>1900</td><td>Other</td></tr></table>');
+ok(ag.Juvenile1 === '2010' && ag.Adult === '2008 and earlier' && ag.Master1 === '1996 and earlier' && !ag.Other, 'years of birth by age division, from the first table only');
+ok(Object.keys(parseAges('<p>nothing</p>')).length === 0, 'no table, no ages');
 console.log(`ALL IBJJF CHECKS PASSED (${checks} checks)`);

@@ -36,6 +36,23 @@ export function parseStreams(html) {
   return out;
 }
 
+// ibjjf.com's "athletes list by divisions" page names each division with its weight limit, "Adult / Male / Middle
+// (175.60lb)"; the top class of each group has none. -> {"Adult/Male/Middle": 175.6, ...}
+export function parseWeights(html) {
+  const text = un(String(html).replace(/<[^>]+>/g, ' ')), out = {};
+  for (const m of text.matchAll(/((?:Juvenile|Master) ?\d|Adult) \/ (Male|Female) \/ ([A-Za-z][A-Za-z ]*?) \((\d+(?:\.\d+)?) ?lb\)/g)) out[`${m[1].replace(/ /g, '')}/${m[2]}/${m[3].trim()}`] = +m[4];
+  return out;
+}
+// ibjjf.com's event page has a table: year of birth | age division | belts. -> {"Adult": "2008 and earlier", "Juvenile1": "2010", ...}
+export function parseAges(html) {
+  const out = {}, i = String(html).indexOf('Year Of Birth'); if (i < 0) return out;
+  for (const row of html.slice(i).split('</table>')[0].matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/g)) {
+    const c = [...row[1].matchAll(/<t[dh][^>]*>([\s\S]*?)<\/t[dh]>/g)].map(x => un(x[1].replace(/<[^>]+>/g, ' ')));
+    if (c.length >= 2 && /^\d{4}( and earlier)?$/i.test(c[0])) out[c[1].replace(/ /g, '')] = c[0];
+  }
+  return out;
+}
+
 // "Sat 12/12 at 03:04 PM" -> ISO in the venue's zone
 export function whenIso(text, year, utcOffset) {
   const m = String(text || '').match(/(\d{1,2})\/(\d{1,2}) at (\d{1,2}):(\d{2}) ([AP]M)/i); if (!m) return null;

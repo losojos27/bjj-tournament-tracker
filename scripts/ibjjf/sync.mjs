@@ -6,7 +6,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { parseSchedule, parseBracket, parseDayIds, parseStreams } from './parse.mjs';
+import { parseSchedule, parseBracket, parseDayIds, parseStreams, parseWeights, parseAges } from './parse.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const EVENTS = new Function(fs.readFileSync(path.join(ROOT, 'events.js'), 'utf8') + ';return EVENTS')();
@@ -54,8 +54,17 @@ if (!streams || full) {
     if (Object.keys(found).length) { streams = found; console.log(`stream links for ${Object.keys(found).length} mats`); }
   } catch (e) { console.error('stream links: ' + e.message); }
 }
-const body = d => JSON.stringify([d.divs, d.streams || null]);
-const out = { updated: new Date().toISOString(), event: { id: ev.id, source: 'ibjjf', tournament: ev.ibjjf }, mats: [], streams, divs: list };
+// Each division's weight limit and each age division's year of birth are on ibjjf.com, not the bracket site. They do
+// not change during an event: read once, on the first pass that has none, or with --full.
+let classes = prev?.classes || null;
+if ((!classes || full) && ev.page) {
+  try { const page = async u => { const r = await fetch(u, { headers: { 'User-Agent': UA, Accept: 'text/html' } }); if (!r.ok) throw new Error(`${r.status} for ${u}`); return r.text(); };
+    const weights = parseWeights(await page(`https://ibjjf.com/events/${ev.ibjjf}/athletes-list-by-divisions`)), ages = parseAges(await page(ev.page));
+    if (Object.keys(weights).length || Object.keys(ages).length) { classes = { weights, ages }; console.log(`${Object.keys(weights).length} weight limits, ${Object.keys(ages).length} age divisions`); }
+  } catch (e) { console.error('weights and ages: ' + e.message); }
+}
+const body = d => JSON.stringify([d.divs, d.streams || null, d.classes || null]);
+const out = { updated: new Date().toISOString(), event: { id: ev.id, source: 'ibjjf', tournament: ev.ibjjf }, mats: [], streams, classes, divs: list };
 const bouts = list.reduce((n, d) => n + d.rounds.reduce((m, r) => m + r.bouts.filter(b => b.n).length, 0), 0);
 const decided = list.reduce((n, d) => n + d.rounds.reduce((m, r) => m + r.bouts.filter(b => b.n && b.decided).length, 0), 0);
 console.log(`${list.length} divisions (${fetched} read, ${failed} failed), ${decided}/${bouts} fights decided`);

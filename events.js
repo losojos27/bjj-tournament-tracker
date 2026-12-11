@@ -7,7 +7,8 @@
 //   `gap3` is a pause in minutes between the last semifinal and the 3rd-place bouts; `demo` is the frozen
 //   final results the ?demo replay runs from.
 // source 'ibjjf': scripts/ibjjf/sync.mjs writes `data` from bjjcompsystem.com, which publishes a mat and a time
-//   for every fight, so the page shows those instead of projecting; there is no live mat feed.
+//   for every fight, so the page shows those instead of projecting; there is no live mat feed. `page` is the event's
+//   page on ibjjf.com, read for each age division's year of birth.
 // source 'card': a fight card with its own page at `href`; index.html only links to it.
 const EVENTS = [
   { id:'adcc2026', title:'ADCC 2026', place:'Kraków', source:'floarena',
@@ -32,7 +33,7 @@ const EVENTS = [
   {id:'sf-F',  label:"super fights",kind:'sf', round:'F',  day:2},
     ] },
   { id:'nogiworlds2026', title:'IBJJF No-Gi Worlds 2026', place:'Las Vegas', source:'ibjjf',
-    ibjjf:3033, utcOffset:'-08:00', data:'data/nogiworlds2026/results.json', store:'bjjTracker.s.nogiworlds2026',
+    ibjjf:3033, page:'https://ibjjf.com/events/world-ibjjf-jiu-jitsu-no-gi-championship-2026', utcOffset:'-08:00', data:'data/nogiworlds2026/results.json', store:'bjjTracker.s.nogiworlds2026',
     days:['2026-12-10','2026-12-11','2026-12-12'], team:'club' },
   { id:'acbjj23', title:'ACBJJ 23', place:'Rio de Janeiro', source:'card', href:'acbjj23/', days:['2026-11-13'] },
 ];

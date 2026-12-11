@@ -647,6 +647,18 @@ function pickByPart(k,v){
     const score=DSEL.reduce((n,[kk],i)=>n+(kk!==k&&p[kk]===cur[kk]?8>>i:0),0); if(score>bestScore){ best=d; bestScore=score; } }
   return best;
 }
+// who a division is for, from ibjjf.com's own tables (DATA.classes): "age 18+ (born 2008 or earlier) · 162.6 to 175.6 lb".
+// The age is the event year minus the year of birth; a class's lower bound is the limit of the class below it.
+function classLine(div){
+  const c=DATA&&DATA.classes, p=divParts(div); if(!c||!p) return '';
+  const bits=[], born=(c.ages||{})[p.age.replace(/ /g,'')], yr=+EV.days[0].slice(0,4);
+  if(born){ const y=+born.slice(0,4), open=/earlier/i.test(born); bits.push(`age ${yr-y}${open?'+':''} (born ${y}${open?' or earlier':''})`); }
+  const pre=`${p.age.replace(/ /g,'')}/${p.sex}/`, lims=Object.entries(c.weights||{}).filter(([k])=>k.startsWith(pre)).map(([k,v])=>[k.slice(pre.length),v]).sort((a,b)=>a[1]-b[1]);
+  if(lims.length){ const n=x=>String(+x.toFixed(2)), i=lims.findIndex(([k])=>k===p.weight);
+    if(i===0) bits.push(`up to ${n(lims[0][1])} lb`); else if(i>0) bits.push(`${n(lims[i-1][1])} to ${n(lims[i][1])} lb`);
+    else if(partRank('weight',p.weight)>partRank('weight',lims[lims.length-1][0])) bits.push(`over ${n(lims[lims.length-1][1])} lb`); }   // the top class has no limit of its own
+  return bits.join(' · ');
+}
 function chipsHtml(div){
   let ds=divs();
   if(ds.length>MANY_DIVS) ds=ds.filter(d=>d.rounds.some(r=>r.bouts.some(b=>isFollow(b.a)||isFollow(b.b))));
@@ -686,7 +698,7 @@ function renderBrackets(){
   let firstOpen=cols.findIndex(c=>c.r.bouts.slice(c.from,c.to).some((b,i)=>winnerOf(div,c.r.name,c.from+i)===null)); if(firstOpen<0) firstOpen=cols.length;   // all decided: the last column is the last completed round
   const openCol=Math.max(0,firstOpen-1);   // the column a fresh open scrolls to (see render()); the hint must agree with it
   const anyOpen=div.rounds.some(r=>r.bouts.some((b,m)=>winnerOf(div,r.name,m)===null));
-  if(anyOpen) h+=`<div class="note" style="margin-top:0">times are estimates.</div>`;   // no heading: the selector above already names the division (Lee, Dec 11)
+  const cl=classLine(div); if(cl) h+=`<div class="note" style="margin-top:0">${esc(cl)}</div>`;   // no heading and no "times are estimates" here (Lee, Dec 11): who the division is for
   h+=`<div class="note swipe-hint" hidden>${openCol>0?'swipe right for earlier rounds and results, left for later rounds.':'swipe left for later rounds.'}</div>`;
   h+=`<div class="bwrap" data-open-col="${openCol}"><div class="bracket" style="--n1:${n1}">`;
   for(const {r,from,to} of cols){
@@ -838,7 +850,7 @@ $('#main').addEventListener('change',e=>{
   if(t.dataset.dur){ S.dur[t.dataset.dur]=+t.value||12; save(); }
 });
 // entry point. A test harness sets window.QUEUE_TEST to a callback and gets the engine instead of a boot.
-if(typeof window.QUEUE_TEST==='function') window.QUEUE_TEST({queue, pickByPart, isFollow, partCols, defaultPart, PART, S, SIM, DEMO, fmtResult, liveResult, setData:d=>{DATA=d; forgetConfirmed();}, setLive:l=>{LIVE=l; rememberFinished();}, forget:()=>SEEN.clear(), seen:()=>SEEN.size});
+if(typeof window.QUEUE_TEST==='function') window.QUEUE_TEST({queue, pickByPart, isFollow, classLine, partCols, defaultPart, PART, S, SIM, DEMO, fmtResult, liveResult, setData:d=>{DATA=d; forgetConfirmed();}, setLive:l=>{LIVE=l; rememberFinished();}, forget:()=>SEEN.clear(), seen:()=>SEEN.size});
 else {
   renderTitle(); loadState(); restoreSeen(); loadData(); loadLive();
   // refresh loops: results every 60 s, live mats every 15 s (3 s and 1.5 s in a simulation, which runs many times

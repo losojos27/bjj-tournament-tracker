@@ -35,4 +35,10 @@ come and its times moved between two reads 20 minutes apart; the dot's markup di
 between fights.
 
 The bracket pages' own times move too (a 4:01 pm fight read 4:00 pm, and a 5:48 pm one 5:39 pm,
-an hour later). Not checked yet: how fast a result appears on a bracket page.
+an hour later). ibjjf.com itself (plain curl, no login) has two things the bracket site lacks. The event page
+(`/events/<slug>`) carries a "year of birth | age division | belt" table. And
+`/events/<tournament id>/athletes-list-by-divisions` (about 700 KB) heads each division with its
+weight limit, "Adult / Male / Middle (175.60lb)"; the top class of each group has no figure.
+Adult male no-gi limits at this event: 122.6, 136, 149, 162.6, 175.6, 188.6, 202, 215 lb.
+
+Not checked yet: how fast a result appears on a bracket page.

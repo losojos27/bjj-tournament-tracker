@@ -47,7 +47,7 @@ node scripts/queue-test.js       # schedule engine on its own small fixture (Flo
 scripts/sync-loop-test.sh        # the sync loop against a local bare repo with a competing push mid-loop
 node scripts/sim/test.mjs        # the competition simulator: timeline, both fake feeds, the HTTP server (114 checks)
 node scripts/card/test.mjs       # the fight-card projection and both card syncs' parsers (35 checks)
-node scripts/ibjjf/test.mjs      # the bjjcompsystem.com parsers, on hand-written markup (21 checks)
+node scripts/ibjjf/test.mjs      # the bjjcompsystem.com parsers, on hand-written markup (24 checks)
 node scripts/ibjjf/sync.mjs      # IBJJF brackets -> data/nogiworlds2026/results.json (--full re-reads finished divisions)
 gh workflow run ibjjf-sync.yml   # loop that sync on GitHub for ~5.5 hours
 node scripts/card/acbjj-sync.mjs # ACBJJ's card page -> data/acbjj23/card.json
@@ -73,7 +73,7 @@ the engine (`queue`, `S`, `SIM`, `DEMO`, `fmtResult`, `liveResult`, `setData`, `
 (a stubbed `document`/`window`, so `render()` never runs there — UI changes are checked in a
 browser against the demo, not by the harness). The three Node test files are each one script with
 sequential `ok()` checks that throw on the first failure; there is no per-test selection, so
-run the whole file (`node scripts/queue-test.js`, 49 checks in scenarios A–K; K is the IBJJF
+run the whole file (`node scripts/queue-test.js`, 52 checks in scenarios A–K; K is the IBJJF
 event). The harness prepends `events.js` to the app script, as the page loads it first.
 `scripts/sync-loop-test.sh` is a shell integration test, also run whole. On Lee's Mac it fails
 (seen Dec 11, with and without that day's changes): the global pre-push secret hook slows each
@@ -119,7 +119,13 @@ has `done`. There is no `third` (IBJJF gives two bronzes) and no finish method. 
 maps a mat number to its FloGrappling live-stream link, read once from the order-of-fights
 pages (mats 1-22 had one at No-Gi Worlds, 23 and 24 none); a bracket box's time links to its
 mat's stream, through the same `safeVideo()` check as ADCC's video links. That is a live
-stream, not a replay of the fight. An IBJJF fight number is a place in one mat's running
+stream, not a replay of the fight. `classes` holds
+each division's weight limit and each age division's year of birth, read once from ibjjf.com
+(the event's `page` in its record and `/events/<id>/athletes-list-by-divisions`), not from the
+bracket site; the page turns them into the line under the selector, "age 18+ (born 2008 or
+earlier) · 175.6 to 188.6 lb" (`classLine()`: a class's lower bound is the limit of the class
+below; the top class reads "over 215 lb"). That line replaced "times are estimates" in the
+bracket (Lee, Dec 11). An IBJJF fight number is a place in one mat's running
 order, so it is shown beside the mat ("mat 4 · fight 13"), never alone as `#13` (Lee, Dec 11). A pass skips
 divisions already `done`; all 402 take about 20 seconds. An unchanged result is rewritten
 every 10 minutes as a heartbeat. `ibjjf-sync.yml` loops it through `scripts/sync-loop.sh`.
