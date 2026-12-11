@@ -686,9 +686,9 @@ function ageText(age){ const born=((DATA&&DATA.classes||{}).ages||{})[String(age
   return `${+EV.days[0].slice(0,4)-(+born.slice(0,4))}${/earlier/i.test(born)?'+':''}`; }
 function weightText(age,sex,weight){
   const pre=`${String(age).replace(/ /g,'')}/${sex}/`, lims=Object.entries((DATA&&DATA.classes||{}).weights||{}).filter(([k])=>k.startsWith(pre)).map(([k,v])=>[k.slice(pre.length),v]).sort((a,b)=>a[1]-b[1]);
-  if(!lims.length) return ''; const n=x=>String(+x.toFixed(2)), i=lims.findIndex(([k])=>k===weight);
-  if(i===0) return `up to ${n(lims[0][1])} lb`; if(i>0) return `${n(lims[i-1][1])} to ${n(lims[i][1])} lb`;
-  return partRank('weight',weight)>partRank('weight',lims[lims.length-1][0]) ? `over ${n(lims[lims.length-1][1])} lb` : '';
+  if(!lims.length) return ''; const n=x=>String(+x.toFixed(2)), kg=x=>(x*0.45359237).toFixed(1), i=lims.findIndex(([k])=>k===weight);   // IBJJF publishes pounds for this event; the kilograms are converted from them
+  if(i===0) return `up to ${n(lims[0][1])} lb (${kg(lims[0][1])} kg)`; if(i>0) return `${n(lims[i-1][1])} to ${n(lims[i][1])} lb (${kg(lims[i-1][1])} to ${kg(lims[i][1])} kg)`;
+  const top=lims[lims.length-1]; return partRank('weight',weight)>partRank('weight',top[0]) ? `over ${n(top[1])} lb (${kg(top[1])} kg)` : '';
 }
 function classLine(div){ const p=divParts(div); if(!p) return ''; const a=ageText(p.age), w=weightText(p.age,p.sex,p.weight); return [a&&'age '+a,w].filter(Boolean).join(' · '); }
 function chipsHtml(div){

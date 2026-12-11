@@ -123,7 +123,9 @@ mat's stream, through the same `safeVideo()` check as ADCC's video links. That i
 stream, not a replay of the fight. `classes` holds
 each division's weight limit and each age division's year of birth, read once from ibjjf.com
 (the event's `page` in its record and `/events/<id>/athletes-list-by-divisions`), not from the
-bracket site; `classLine()` turns them into "age 18+ · 175.6 to 188.6 lb" (a class's lower bound is the
+bracket site; `classLine()` turns them into "age 18+ · 175.6 to 188.6 lb (79.7 to 85.5 kg)" (the kilograms
+are converted from IBJJF's pounds; its own kg chart was not found for this event and rounds
+to .5, so they can differ by a few tenths) (a class's lower bound is the
 limit of the class below; the top class reads "over 215 lb"; no year of birth on screen).
 It is a small line under the bracket, where Lee put it on Dec 11 after rejecting it between
 the drop-downs and the bracket, inside the drop-downs' labels, and above the drop-downs. Nothing, neither that nor "times are estimates",
