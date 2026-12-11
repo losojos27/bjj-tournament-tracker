@@ -72,8 +72,7 @@
   /* queue rows */
   .row{display:block}   /* a line of when and where, the division on the next, then the two fighters at full width */
   .row .when{font-size:var(--fs-meta);color:var(--text-muted);font-variant-numeric:tabular-nums;margin-bottom:2px;line-height:1.45}
-  .row .rnd{font-size:.68rem;line-height:1.3;color:var(--text-muted);border-top:1px dotted var(--hairline-strong);margin:5px 0 1.3px;--inset:calc(var(--fs-name)*1.3125 + 5px);padding:4px var(--inset) 0 var(--inset);display:flex;gap:6px}   /* the tile's last line, under a rule: division · round, starting where the names above start (past the flag) */
-  .row .rnd .dv{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .row .rnd .dot2{flex:1;text-align:center;min-width:1ch} .row .rnd .rd{flex:none}   /* the dot floats between them, so the round's gap to the right edge always equals the division's to the left */
+  .row .rnd{font-size:.68rem;line-height:1.3;color:var(--text-muted);border-top:1px dotted var(--hairline-strong);margin:5px 0 1.3px;--inset:calc(var(--fs-name)*1.3125 + 5px);padding:4px 0 0 var(--inset)}   /* the tile's last line, under a rule: division · round, starting where the names above start (past the flag) */
   html.club .row .rnd{--inset:11px}   /* club events: under the team names (past the bullet) */
   .row.fol .rnd{color:var(--text-primary)}
   .row .vs{border-top:1px dotted var(--hairline-strong);margin-top:5px;padding-top:3px}   /* the same faint rule as between the fighters, under the heading lines */
@@ -580,7 +579,7 @@ function renderNext({followLast=false}={}){   // followLast: the wide column put
       return; }
     const fol=isFollow(mo.a)||isFollow(mo.b);
     h+=`<div class="panel row ${mo.onMat?'now':''} ${fol?'fol':''}"><div class="when"><b>${mo.onMat?'now':fmt(mo.at)}</b> · mat ${mo.mat}${IBJJF&&mo.bout&&mo.bout.no?` · fight ${esc(mo.bout.no)}`:''} ${mo.onMat?`<span class="cue live">on the mat · ${esc(mo.live.clock)}</span>`:''}</div>
-      <div class="vs">${pName(mo.a,mo,0,{seed:false})}${pName(mo.b,mo,1,{seed:false})}</div><div class="rnd"><span class="dv">${esc(mo.div.name)}</span><span class="dot2">·</span><span class="rd">${ROUND_SHORT[mo.rName]||mo.rName}</span></div></div>`;
+      <div class="vs">${pName(mo.a,mo,0,{seed:false})}${pName(mo.b,mo,1,{seed:false})}</div><div class="rnd">${esc(mo.div.name)} · ${ROUND_SHORT[mo.rName]||mo.rName}</div></div>`;
   });
   if(q.length) h+=`</div>`;
   if(followLast) h+=folHtml;
