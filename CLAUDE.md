@@ -235,7 +235,7 @@ won; the demo audit found the card vanishing too fast; the header then reads "be
 rather than "nothing on the mats"; a followed fighter's loss showing there is fine by Lee), a "following" section (one card per followed fighter with a
 match today, or a neutral "no scheduled matches" card), then the queue of every unfought bout across both days in running order, minus
 the ones on the mats; bouts whose names are both unknown collapse into one line. Brackets: division chips (no heading repeating the division under them; Lee, Dec 11),
-a swipe hint (phones only, never in the wide layout; Lee, Dec 11) that hides when the bracket fits, one column per round with CSS connectors,
+one column per round with CSS connectors,
 opened with the last completed round fully in view at the left and the next round peeking in
 (a fully decided division opens on its final); the swipe hint keys on the same column; finished bouts link to Flo's video; slots
 filled by someone who didn't win the feeding bout are labelled ("X in after the #39
@@ -243,13 +243,18 @@ disqualification"). Tapping any name copies it (no bio links: name spellings var
 across sites). Settings: following (unmatched entries flagged), appearance, projection,
 data/reset. Seeds are in the data but never shown. Redraws (the 15 s live poll) preserve the
 bracket's and the chip row's scroll positions. On a phone the bracket (`.bwrap`) is its own
-window under the selectors, panned in both directions, with the round names sticky at its
-top; a fresh open scrolls it sideways to the last completed round and down to a followed
-fighter's box in that round or the next, else to that round's first box (`placeBracket()`).
-Before Dec 11 it only scrolled sideways, so tapping "brackets" on a deep IBJJF bracket landed
-on the empty space above a later round's first box (Lee: "dogshit"). The wide layout scrolls
-its main pane down the same way. Still thin on a phone: a later round's boxes are far apart
-in a 16-slot bracket (one quarterfinal per screen at Worlds, four at ADCC).
+window under the selectors and opens shrunk so the whole of it shows, small type and all
+(CSS `zoom` on `.bracket`, fitted to the window's width and height, never below 0.2). A tap
+zooms to full size at that spot (below 0.6 a tap zooms instead of copying a name), a pinch
+zooms freely, and a "whole bracket" pill at the window's corner zooms back out; the zoom
+survives redraws and resets when another bracket opens (`ZOOM`, `setZoom()`,
+`placeBracket()`). Round names are sticky at the window's top. Lee asked for this on Dec 11
+after the fully expanded bracket opened on empty space on his phone. There is no swipe hint
+any more, on any layout (Lee: nothing says "scroll down for more" either). The wide layout
+shows the bracket at full size and, on a fresh open, scrolls sideways to the last completed
+round and down to a followed fighter's box in that round or the next, else that round's
+first box. Pinch zoom has not been exercised on a real touch screen (the test browser has
+only a mouse).
 **Check phone changes in a real 390px viewport**: load the page in a 390x800 iframe from a
 same-origin page (`field-manual-theme/demo.html`, replace its body); the `matchMedia` override
 does not give the real widths, and the CSP blocks `eval`, so drive it by clicking.

@@ -63,7 +63,6 @@
   .topline{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:4px 0 12px}
   .note{font-size:var(--fs-meta);color:var(--text-muted);margin-top:8px}
   a.plain{color:var(--text-primary);text-decoration:underline;text-decoration-color:var(--text-muted);text-underline-offset:3px}
-  .swipe-hint{margin:0 0 10px}
   .actions{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
   /* followed athletes */
   .follow-card{display:flex;align-items:center;gap:12px}
@@ -139,7 +138,8 @@
   .bracket{display:flex;gap:26px;width:max-content;--pitch:92px;--gap:26px;padding-right:var(--spacing)}
   .col{width:250px;flex:0 0 auto}
   .col h3{font-size:var(--fs-eyebrow);font-weight:600;color:var(--text-muted);margin:0 0 4px;padding:3px 0 5px;text-align:center;position:sticky;top:0;z-index:3;background:var(--bg-primary)}   /* round names stay put while the bracket pans under them */
-  html:not(.wide) .bwrap{overflow:auto;overscroll-behavior:contain}   /* phone: the bracket is its own window, panned in both directions, so a tap on brackets lands on fights, not on the gap above them */
+  .bzone{position:relative} .zbtn{position:absolute;right:6px;bottom:16px;z-index:5;box-shadow:0 1px 6px rgba(0,0,0,.35)} html.wide .zbtn{display:none}   /* phone: back to the whole bracket after zooming in */
+  html:not(.wide) .bwrap{overflow:auto;overscroll-behavior:contain;touch-action:pan-x pan-y}   /* phone: the bracket is its own window, panned in both directions, so a tap on brackets lands on fights, not on the gap above them */
   .slots{display:flex;flex-direction:column;height:calc(var(--n1)*var(--pitch))}
   .slot{flex:1;display:flex;align-items:center;position:relative}
   .slot.single{flex:none;height:var(--pitch)}
@@ -189,7 +189,6 @@
   .rail .topline{margin:2px 0 10px}
   html.wide .bwrap{margin:0;padding-left:0}
   html.wide .chips{padding-top:6px}
-  html.wide .swipe-hint{display:none}   /* a phone hint; the two-pane layout scrolls with a trackpad or the scrollbar */
   html.wide .pane.main .pane-in{padding-right:var(--spacing)}
 </style>
 </head>
@@ -729,14 +728,13 @@ function renderBrackets(){
   let firstOpen=cols.findIndex(c=>c.r.bouts.slice(c.from,c.to).some((b,i)=>winnerOf(div,c.r.name,c.from+i)===null)); if(firstOpen<0) firstOpen=cols.length;   // all decided: the last column is the last completed round
   const openCol=Math.max(0,firstOpen-1);   // the column a fresh open scrolls to (see render()); the hint must agree with it
   const anyOpen=div.rounds.some(r=>r.bouts.some((b,m)=>winnerOf(div,r.name,m)===null));
-  h+=`<div class="note swipe-hint" hidden>${openCol>0?'swipe for earlier and later rounds.':'swipe left for later rounds.'}</div>`;
-  h+=`<div class="bwrap" data-open-col="${openCol}"><div class="bracket" style="--n1:${n1}">`;
+  h+=`<div class="bzone"><button type="button" class="chip small zbtn" data-zoom="fit" hidden>whole bracket</button><div class="bwrap" data-open-col="${openCol}"><div class="bracket" style="--n1:${n1}">`;
   for(const {r,from,to} of cols){
     h+=`<div class="col"><h3>${ROUND_HEAD[r.name]||r.name}</h3><div class="slots">`;
     for(let m=from;m<to;m++) h+=`<div class="slot">${box(matchObj(div,r.name,m))}</div>`;
     h+=`</div></div>`;
   }
-  h+=`</div></div>`;
+  h+=`</div></div></div>`;
   if(div.third) h+=`<div class="bracket" style="--n1:1;margin-top:4px"><div class="col"><h3>3rd place</h3><div class="slot single">${box(matchObj(div,'3',0))}</div></div></div>`;
   h+=`<div class="note">the green name won. tap a name to copy it${FLO?'; tap a result to watch the bout on FloGrappling':DATA.streams?'; tap a time to watch that mat’s live stream on FloGrappling':''}.</div>`;
   return h;
@@ -810,20 +808,42 @@ function renderStatus(){
 }
 // a bracket redraw into `root`: keep where the bracket and the chip row were scrolled to (keepX/keepC from before the
 // redraw, -1 for a fresh open), then place a fresh open on the last completed round with the next one peeking in
+// Phone: the bracket opens shrunk so the whole of it shows (small type and all), in its own window under the
+// selectors. A tap zooms in to full size at that spot, a pinch zooms freely, and the "whole bracket" pill zooms back
+// out. ZOOM is the chosen zoom (null: fitted); it survives redraws and resets when another bracket opens.
+let ZOOM=null; const ZOOM_MIN=.2, ZOOM_MAX=1.3, ZOOM_TAP=.6;   // below ZOOM_TAP names are too small to tap, so a tap zooms instead of copying
+function curZoom(bw){ return +bw.querySelector('.bracket').style.zoom||1; }
+function setZoom(bw,z,cx,cy){   // zoom to z keeping the content under screen point (cx,cy) where it is
+  const br=bw.querySelector('.bracket'), r=bw.getBoundingClientRect(), z0=curZoom(bw), fit=+bw.dataset.fit||1;
+  z=Math.min(ZOOM_MAX,Math.max(Math.min(fit,ZOOM_MIN),z)); const fx=(cx-r.left+bw.scrollLeft)/z0, fy=(cy-r.top+bw.scrollTop)/z0;
+  br.style.zoom=z; bw.scrollLeft=fx*z-(cx-r.left); bw.scrollTop=fy*z-(cy-r.top);
+  ZOOM = z<=fit*1.02 ? null : z; const b=bw.parentNode.querySelector('.zbtn'); if(b) b.hidden=ZOOM===null;
+}
 function placeBracket(root,keepX,keepC,keepY=-1){
   const bw2=root.querySelector('.bwrap'), ch2=root.querySelector('.chips'); if(!bw2) return;   // an event with drop-downs has no chip row
-  const phone=!wide();
-  if(phone) bw2.style.maxHeight=Math.max(260, window.innerHeight-(bw2.getBoundingClientRect().top+window.scrollY)-6)+'px';   // the rest of the screen under the selectors
+  const phone=!wide(), br=bw2.querySelector('.bracket'), fresh=keepX<0;
   if(ch2){ if(keepC>=0) ch2.scrollLeft=keepC; else ch2.querySelector('.chip.active')?.scrollIntoView({inline:'center',block:'nearest'}); }
-  if(keepX>=0) bw2.scrollLeft=keepX;
-  else { const i=+bw2.dataset.openCol||0; const cols=bw2.querySelectorAll('.col'), col=cols[i]; if(col&&i>0) bw2.scrollLeft=Math.max(0,col.offsetLeft-parseInt(getComputedStyle(bw2).paddingLeft||0));
-    // and vertically: later rounds sit far down their columns, so a fresh open goes to a followed fighter's box in the
-    // open round or the next, else to the open round's first box, rather than to the empty space above it
-    const box=[col,cols[i+1]].filter(Boolean).map(c=>c.querySelector('.bx.fol')).find(Boolean)||(col&&col.querySelector('.bx'));
-    const scroller=phone?bw2:root.closest('.pane');
-    if(box&&scroller){ const y=box.getBoundingClientRect().top-scroller.getBoundingClientRect().top+scroller.scrollTop; scroller.scrollTop=Math.max(0,y-(phone?40:170)); } }
-  if(keepX>=0&&phone&&keepY>=0) bw2.scrollTop=keepY;
-  const hint=root.querySelector('.swipe-hint'); if(hint) hint.hidden = bw2.scrollWidth<=bw2.clientWidth+2;
+  let fitted=false;
+  if(phone){
+    const maxH=Math.max(260, window.innerHeight-(bw2.getBoundingClientRect().top+window.scrollY)-6); bw2.style.maxHeight=maxH+'px';   // the rest of the screen under the selectors
+    br.style.zoom=1; const pad=parseInt(getComputedStyle(bw2).paddingLeft||0), fit=Math.max(ZOOM_MIN,Math.min(1,(bw2.clientWidth-pad-4)/br.offsetWidth,(maxH-14)/br.offsetHeight));
+    bw2.dataset.fit=fit; if(fresh) ZOOM=null; br.style.zoom=ZOOM??fit; fitted=ZOOM===null;
+    const zb=bw2.parentNode.querySelector('.zbtn'); if(zb) zb.hidden=fitted;
+    bw2.addEventListener('click',e=>{ if(curZoom(bw2)<ZOOM_TAP){ e.preventDefault(); e.stopPropagation(); setZoom(bw2,1,e.clientX,e.clientY); } },true);
+    let pinch=null; const dist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
+    bw2.addEventListener('touchstart',e=>{ if(e.touches.length===2) pinch={d:dist(e.touches),z:curZoom(bw2)}; },{passive:true});
+    bw2.addEventListener('touchmove',e=>{ if(e.touches.length!==2||!pinch) return; e.preventDefault(); setZoom(bw2,pinch.z*dist(e.touches)/pinch.d,(e.touches[0].clientX+e.touches[1].clientX)/2,(e.touches[0].clientY+e.touches[1].clientY)/2); },{passive:false});
+    bw2.addEventListener('touchend',e=>{ if(e.touches.length<2) pinch=null; },{passive:true});
+  }
+  if(!fresh){ bw2.scrollLeft=keepX; if(phone&&keepY>=0) bw2.scrollTop=keepY; return; }
+  if(fitted) return;   // the whole bracket is on screen: nothing to scroll to
+  // a fresh open at full size (the wide layout): sideways to the last completed round, and down to a followed fighter's
+  // box in that round or the next, else that round's first box, rather than to the empty space above it
+  const i=+bw2.dataset.openCol||0, cols=bw2.querySelectorAll('.col'), col=cols[i];
+  if(col&&i>0) bw2.scrollLeft=Math.max(0,col.offsetLeft-parseInt(getComputedStyle(bw2).paddingLeft||0));
+  const box=[col,cols[i+1]].filter(Boolean).map(c=>c.querySelector('.bx.fol')).find(Boolean)||(col&&col.querySelector('.bx'));
+  const scroller=phone?bw2:root.closest('.pane');
+  if(box&&scroller){ const y=box.getBoundingClientRect().top-scroller.getBoundingClientRect().top+scroller.scrollTop; scroller.scrollTop=Math.max(0,y-(phone?40:170)); }
 }
 function bracketScroll(root){ const bw=root.querySelector('.bwrap'), ch=root.querySelector('.chips'); return [bw&&!bracketFresh?bw.scrollLeft:-1, ch&&!bracketFresh?ch.scrollLeft:-1, bw&&!bracketFresh?bw.scrollTop:-1]; }
 function render(){
@@ -865,6 +885,7 @@ document.querySelector('.top').addEventListener('click',e=>{ const b=e.target.cl
 $('#main').addEventListener('click',e=>{
   const dm=e.target.closest('[data-demo]'); if(dm){ demoControl(dm.dataset.demo); return; }
   const evb=e.target.closest('[data-event]'); if(evb){ pickEvent(evb.dataset.event); return; }
+  const zb=e.target.closest('[data-zoom]'); if(zb){ const bw=$('#main .bwrap'); if(bw){ const r=bw.getBoundingClientRect(); setZoom(bw,+bw.dataset.fit||1,r.left,r.top); bw.scrollTo(0,0); } return; }
   const bd=e.target.closest('[data-bdiv]'); if(bd){ S.bracketDiv=bd.dataset.bdiv; bracketFresh=true; save(); render(); loadFresh(); return; }
   const cp=e.target.closest('[data-copy]'); if(cp){ copyText(cp.dataset.copy); return; }
   const th=e.target.closest('[data-theme-set]'); if(th){ setThemeMode(th.dataset.themeSet); render(); return; }
