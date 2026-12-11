@@ -126,7 +126,13 @@ time. An undecided fight more than an hour past its time drops out of up next un
 followed fighter is in it (the site leaves fights that never ran undecided). With more than 24
 divisions the chip row gains a search box (`#divq`, matches division and fighter names,
 accents ignored); with nothing typed the row is every division, followed fighters' first
-(Lee, Dec 11: hiding the rest behind the search read as missing divisions). No flags when `team` is a club; a follow entry matches a club name. Follow matching
+(Lee, Dec 11: hiding the rest behind the search read as missing divisions). Lee's rule for a new event (Dec 11): the ADCC page is the spec, "exactly the same, just
+different tournaments and fighters"; the only differences allowed are where the source has no
+such data, each one told to him up front and filled with the nearest thing the source has.
+So: where ADCC shows a flag, a club event shows the club's name after the fighter's
+(`clubHtml()`, it truncates first) and at the start of a follow card's detail line; where ADCC
+shows how a bout was won, a finished IBJJF box shows when and where it ran. A follow entry
+matches a club name. Division buttons carry no medal on any event (Lee, Dec 11: "cheesy"). Follow matching
 ignores accents everywhere (`fold()`). `fmt()` puts the weekday on a time that isn't today.
 The results file is about 1.5 MB (170 KB gzipped) and the page polls it every 2 minutes.
 
@@ -435,8 +441,7 @@ app's strengths.
 done, and ADCC's constants and ACBJJ 23 are in `events.js` (Dec 11; "Events and the picker"
 and "IBJJF events" under Architecture). Still open:
 1. Run `/spectator-audit` on the IBJJF event; nothing about it has been audited or seen by Lee
-   on a phone. Open questions from the build: whether club names should show beside fighters,
-   and whether a 1.5 MB results file is acceptable on arena wifi or should be split by day.
+   on a phone. Open question from the build: whether a 1.5 MB results file is acceptable on arena wifi or should be split by day.
 2. For the Austin Open: add its record (tournament id from the event's page on ibjjf.com), set
    the cron dates in `ibjjf-sync.yml`, run the sync a day early. IBJJF events are then
    configuration only. Not yet known: how fast a result reaches a bracket page, and whether

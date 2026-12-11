@@ -34,5 +34,5 @@ has no header and a `.match-card__bye`. The order-of-fights page lists only figh
 come and its times moved between two reads 20 minutes apart; the dot's markup did not differ
 between fights.
 
-Not checked yet: how fast a result appears on a bracket page, and whether the bracket pages'
-own times move the way the order-of-fights times do.
+The bracket pages' own times move too (a 4:01 pm fight read 4:00 pm, and a 5:48 pm one 5:39 pm,
+an hour later). Not checked yet: how fast a result appears on a bracket page.
