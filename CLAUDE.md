@@ -122,10 +122,11 @@ mat's stream, through the same `safeVideo()` check as ADCC's video links. That i
 stream, not a replay of the fight. `classes` holds
 each division's weight limit and each age division's year of birth, read once from ibjjf.com
 (the event's `page` in its record and `/events/<id>/athletes-list-by-divisions`), not from the
-bracket site; the page turns them into the line under the selector, "age 18+ (born 2008 or
-earlier) · 175.6 to 188.6 lb" (`classLine()`: a class's lower bound is the limit of the class
-below; the top class reads "over 215 lb"). That line replaced "times are estimates" in the
-bracket (Lee, Dec 11). An IBJJF fight number is a place in one mat's running
+bracket site; the page puts them inside the drop-downs' own labels, "Adult · 18+" and "Medium Heavy ·
+175.6 to 188.6 lb" (`ageText()`, `weightText()`: a class's lower bound is the limit of the
+class below; the top class reads "over 215 lb"; no year of birth on screen), so they take no
+line of their own. Nothing, neither that nor "times are estimates",
+may sit between the selector row and the round headings (Lee, Dec 11). An IBJJF fight number is a place in one mat's running
 order, so it is shown beside the mat ("mat 4 · fight 13"), never alone as `#13` (Lee, Dec 11). A pass skips
 divisions already `done`; all 402 take about 20 seconds. An unchanged result is rewritten
 every 10 minutes as a heartbeat. `ibjjf-sync.yml` loops it through `scripts/sync-loop.sh`.
@@ -145,8 +146,8 @@ divisions (`MANY_DIVS`) the row of division buttons is replaced by four drop-dow
 gender, belt and weight, the way IBJJF names a division (Lee, Dec 11: buttons don't work for
 402, and a search box was tried first and rejected). The parts come from the division's name
 (`divParts()`); not every combination exists, so a change keeps as many of the other three
-as it can, age first (`pickByPart()`). The only buttons left are the followed fighters'
-divisions. A division of more than 16 gets a fifth drop-down, the way IBJJF splits it:
+as it can, age first (`pickByPart()`). There are no division buttons at all on such an
+event, not even for followed fighters' divisions (tried, and Lee rejected them, Dec 11). A division of more than 16 gets a fifth drop-down, the way IBJJF splits it:
 "bracket 1/2", "bracket 2/2" (each a 16-slot bracket, four rounds), "finals" (the rounds
 after them) and "all brackets" (the whole tree). `partCols()` slices the flat `rounds` for
 the choice; it opens on the bracket holding a followed fighter's next fight, else bracket 1,

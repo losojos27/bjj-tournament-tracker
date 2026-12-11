@@ -101,6 +101,7 @@
   .row.fol .tm,.bx.fol .tm,.panel.follow-card .tm{color:var(--text-primary)}
   .dsel{display:flex;flex-wrap:wrap;gap:6px;padding:2px 0 8px}   /* division picker for an event with too many divisions for buttons */
   .dsel select{font:inherit;font-size:.88rem;color:var(--text-primary);background:var(--chip-bg);border:0;border-radius:var(--radius-pill);padding:6px 10px;-webkit-appearance:menulist;appearance:menulist;cursor:pointer;outline:none;max-width:100%}
+  .dsel{padding-bottom:14px}
   .dsel select:focus-visible{box-shadow:0 0 0 2px var(--accent-soft)}
   html.club .bracket{--pitch:128px}   /* two more small lines per box */
   html.club .bx .name{padding:1px 0;line-height:1.3} html.club .bx .tm{line-height:1.15}
@@ -665,7 +666,8 @@ function partRank(k,v){ if(k==='age'){ const n=+(v.match(/\d+/)||[0])[0]; return
 function divSelectsHtml(div){
   const cur=divParts(div); if(!cur) return '';
   return `<div class="dsel">${DSEL.map(([k,label])=>{ const vals=[...new Set(divs().map(d=>divParts(d)).filter(Boolean).map(p=>p[k]))].sort((a,b)=>partRank(k,a)-partRank(k,b)||a.localeCompare(b));
-    return `<select data-dsel="${k}" aria-label="${label}">${vals.map(v=>`<option ${v===cur[k]?'selected':''}>${esc(v)}</option>`).join('')}</select>`; }).join('')}${partSelectHtml(div)}</div>`;
+    const more=v=>k==='age'?ageText(v):k==='weight'?weightText(cur.age,cur.sex,v):'';   // "Adult · 18+", "Medium Heavy · 175.6 to 188.6 lb"
+    return `<select data-dsel="${k}" aria-label="${label}">${vals.map(v=>`<option value="${esc(v)}" ${v===cur[k]?'selected':''}>${esc(v)}${more(v)?' · '+esc(more(v)):''}</option>`).join('')}</select>`; }).join('')}${partSelectHtml(div)}</div>`;   // nothing sits between this row and the round headings (Lee, Dec 11)
 }
 // a drop-down changed: the division with that value that keeps as many of the other three as it can (age first, then
 // gender, belt, weight), since not every combination exists
@@ -675,22 +677,20 @@ function pickByPart(k,v){
     const score=DSEL.reduce((n,[kk],i)=>n+(kk!==k&&p[kk]===cur[kk]?8>>i:0),0); if(score>bestScore){ best=d; bestScore=score; } }
   return best;
 }
-// who a division is for, from ibjjf.com's own tables (DATA.classes): "age 18+ (born 2008 or earlier) · 162.6 to 175.6 lb".
-// The age is the event year minus the year of birth; a class's lower bound is the limit of the class below it.
-function classLine(div){
-  const c=DATA&&DATA.classes, p=divParts(div); if(!c||!p) return '';
-  const bits=[], born=(c.ages||{})[p.age.replace(/ /g,'')], yr=+EV.days[0].slice(0,4);
-  if(born){ const y=+born.slice(0,4), open=/earlier/i.test(born); bits.push(`age ${yr-y}${open?'+':''} (born ${y}${open?' or earlier':''})`); }
-  const pre=`${p.age.replace(/ /g,'')}/${p.sex}/`, lims=Object.entries(c.weights||{}).filter(([k])=>k.startsWith(pre)).map(([k,v])=>[k.slice(pre.length),v]).sort((a,b)=>a[1]-b[1]);
-  if(lims.length){ const n=x=>String(+x.toFixed(2)), i=lims.findIndex(([k])=>k===p.weight);
-    if(i===0) bits.push(`up to ${n(lims[0][1])} lb`); else if(i>0) bits.push(`${n(lims[i-1][1])} to ${n(lims[i][1])} lb`);
-    else if(partRank('weight',p.weight)>partRank('weight',lims[lims.length-1][0])) bits.push(`over ${n(lims[lims.length-1][1])} lb`); }   // the top class has no limit of its own
-  return bits.join(' · ');
+// who a division is for, from ibjjf.com's own tables (DATA.classes). The age is the event year minus the year of
+// birth ("18+", "16"); a class's lower bound is the limit of the class below it ("175.6 to 188.6 lb"), the lightest is
+// "up to …" and the top class, which has no limit of its own, "over …". These ride inside the drop-downs' own labels.
+function ageText(age){ const born=((DATA&&DATA.classes||{}).ages||{})[String(age).replace(/ /g,'')]; if(!born) return '';
+  return `${+EV.days[0].slice(0,4)-(+born.slice(0,4))}${/earlier/i.test(born)?'+':''}`; }
+function weightText(age,sex,weight){
+  const pre=`${String(age).replace(/ /g,'')}/${sex}/`, lims=Object.entries((DATA&&DATA.classes||{}).weights||{}).filter(([k])=>k.startsWith(pre)).map(([k,v])=>[k.slice(pre.length),v]).sort((a,b)=>a[1]-b[1]);
+  if(!lims.length) return ''; const n=x=>String(+x.toFixed(2)), i=lims.findIndex(([k])=>k===weight);
+  if(i===0) return `up to ${n(lims[0][1])} lb`; if(i>0) return `${n(lims[i-1][1])} to ${n(lims[i][1])} lb`;
+  return partRank('weight',weight)>partRank('weight',lims[lims.length-1][0]) ? `over ${n(lims[lims.length-1][1])} lb` : '';
 }
+function classLine(div){ const p=divParts(div); if(!p) return ''; const a=ageText(p.age), w=weightText(p.age,p.sex,p.weight); return [a&&'age '+a,w].filter(Boolean).join(' · '); }
 function chipsHtml(div){
-  let ds=divs();
-  if(ds.length>MANY_DIVS) ds=ds.filter(d=>d.rounds.some(r=>r.bouts.some(b=>isFollow(b.a)||isFollow(b.b))));
-  return ds.map(d=>{ return `<button type="button" data-bdiv="${esc(d.id)}" class="chip ${d.id===div.id?'active':''}">${esc(d.name)}</button>`; }).join('');
+  return divs().map(d=>{ return `<button type="button" data-bdiv="${esc(d.id)}" class="chip ${d.id===div.id?'active':''}">${esc(d.name)}</button>`; }).join('');
 }
 // A division of more than 16 is, at IBJJF, several 16-slot brackets feeding a last "finals" bracket. A fifth drop-down
 // picks one of them (or "all", the whole tree in one piece). Divisions of 16 or fewer have no such choice.
@@ -720,13 +720,12 @@ function renderBrackets(){
   const ds=divs(); const div=currentDiv(); if(!div) return `<div class="panel">no bracket data yet.</div>`;
   PROJ=new Map(queue().list.map(mo=>[mo.key,mo]));
   const many=ds.length>MANY_DIVS;
-  let h=(many?divSelectsHtml(div):'')+`<div class="chips" id="chipbox">${chipsHtml(div)}</div>`;
+  let h = many ? divSelectsHtml(div) : `<div class="chips" id="chipbox">${chipsHtml(div)}</div>`;   // drop-downs or buttons, never both (Lee, Dec 11)
   const cols=partCols(div);   // the rounds on screen, each with the slice of its bouts that belongs to the chosen bracket
   const n1=cols[0].to-cols[0].from;
   let firstOpen=cols.findIndex(c=>c.r.bouts.slice(c.from,c.to).some((b,i)=>winnerOf(div,c.r.name,c.from+i)===null)); if(firstOpen<0) firstOpen=cols.length;   // all decided: the last column is the last completed round
   const openCol=Math.max(0,firstOpen-1);   // the column a fresh open scrolls to (see render()); the hint must agree with it
   const anyOpen=div.rounds.some(r=>r.bouts.some((b,m)=>winnerOf(div,r.name,m)===null));
-  const cl=classLine(div); if(cl) h+=`<div class="note" style="margin-top:0">${esc(cl)}</div>`;   // no heading and no "times are estimates" here (Lee, Dec 11): who the division is for
   h+=`<div class="note swipe-hint" hidden>${openCol>0?'swipe right for earlier rounds and results, left for later rounds.':'swipe left for later rounds.'}</div>`;
   h+=`<div class="bwrap" data-open-col="${openCol}"><div class="bracket" style="--n1:${n1}">`;
   for(const {r,from,to} of cols){
@@ -809,8 +808,8 @@ function renderStatus(){
 // a bracket redraw into `root`: keep where the bracket and the chip row were scrolled to (keepX/keepC from before the
 // redraw, -1 for a fresh open), then place a fresh open on the last completed round with the next one peeking in
 function placeBracket(root,keepX,keepC){
-  const bw2=root.querySelector('.bwrap'), ch2=root.querySelector('.chips'); if(!bw2||!ch2) return;
-  if(keepC>=0) ch2.scrollLeft=keepC; else ch2.querySelector('.chip.active')?.scrollIntoView({inline:'center',block:'nearest'});
+  const bw2=root.querySelector('.bwrap'), ch2=root.querySelector('.chips'); if(!bw2) return;   // an event with drop-downs has no chip row
+  if(ch2){ if(keepC>=0) ch2.scrollLeft=keepC; else ch2.querySelector('.chip.active')?.scrollIntoView({inline:'center',block:'nearest'}); }
   if(keepX>=0) bw2.scrollLeft=keepX;
   else { const i=+bw2.dataset.openCol||0; const col=bw2.querySelectorAll('.col')[i]; if(col&&i>0) bw2.scrollLeft=Math.max(0,col.offsetLeft-parseInt(getComputedStyle(bw2).paddingLeft||0)); }
   const hint=root.querySelector('.swipe-hint'); if(hint) hint.hidden = bw2.scrollWidth<=bw2.clientWidth+2;
