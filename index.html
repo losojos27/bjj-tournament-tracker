@@ -72,7 +72,7 @@
   /* queue rows */
   .row{display:block}   /* a line of when and where, the division on the next, then the two fighters at full width */
   .row .when{font-size:var(--fs-meta);color:var(--text-muted);font-variant-numeric:tabular-nums;margin-bottom:2px;line-height:1.45}
-  .row .when .dv{display:block}   /* the division always starts its own line (Lee, Dec 11) */
+  .row .when .dv{display:block}   /* the division on its own line and the round on the next (Lee, Dec 11) */
   .row .when b{color:var(--text-primary);font-weight:650}
   .row.now{background:color-mix(in srgb, var(--cue-warning) 12%, var(--bg-card))}
   .meta{color:var(--text-muted);font-size:var(--fs-eyebrow);margin-bottom:2px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
@@ -574,7 +574,7 @@ function renderNext({followLast=false}={}){   // followLast: the wide column put
         h+=`<div class="panel quiet">${unknown.length} more from ${fmt(mo.at)}: ${esc(rs)}. names once the earlier rounds are done.</div>`; }
       return; }
     const fol=isFollow(mo.a)||isFollow(mo.b);
-    h+=`<div class="panel row ${mo.onMat?'now':''} ${fol?'fol':''}"><div class="when"><b>${mo.onMat?'now':fmt(mo.at)}</b> · mat ${mo.mat}${IBJJF&&mo.bout&&mo.bout.no?` · fight ${esc(mo.bout.no)}`:''}<span class="dv">${esc(mo.div.name)} ${ROUND_LABEL[mo.rName]||mo.rName}</span> ${mo.onMat?`<span class="cue live">on the mat · ${esc(mo.live.clock)}</span>`:''}</div>
+    h+=`<div class="panel row ${mo.onMat?'now':''} ${fol?'fol':''}"><div class="when"><b>${mo.onMat?'now':fmt(mo.at)}</b> · mat ${mo.mat}${IBJJF&&mo.bout&&mo.bout.no?` · fight ${esc(mo.bout.no)}`:''}<span class="dv">${esc(mo.div.name)}</span><span class="dv">${ROUND_LABEL[mo.rName]||mo.rName}</span> ${mo.onMat?`<span class="cue live">on the mat · ${esc(mo.live.clock)}</span>`:''}</div>
       <div class="vs">${pName(mo.a,mo,0,{seed:false})}${pName(mo.b,mo,1,{seed:false})}</div></div>`;
   });
   if(q.length) h+=`</div>`;
