@@ -57,5 +57,6 @@ No build step, no dependencies (Node 18+ for the sync script). Serve over HTTP; 
 | `.github/workflows/sync.yml` | Runs the FloArena sync loop and commits changes. Manual dispatch between events; the cron is commented out. |
 | `.github/workflows/card-sync.yml` | Runs the Smoothcomp schedule sync loop. Manual dispatch only. |
 | `CLAUDE.md` | Handoff notes, data sources, known issues. |
+| `docs/acbjj23.md`, `docs/floarena-data-sources.md` | Reference: the fight-card event and its sources; FloArena's endpoints. |
 | `docs/case-study.md` | How the app was designed and built, as a record of the back-and-forth. |
 | `archive/` | Original Claude-chat handoff bundle. |
