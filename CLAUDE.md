@@ -355,7 +355,8 @@ the look depends on" are binding:
   A box's header line is .7rem on every event. Type sizes must stay identical across events.
 - An up-next row is stacked, not two columns (Lee, Dec 11, settled over several rounds): a
   small line with the time in bold, then mat and fight number (IBJJF); the two fighters at
-  full width; then a last small line, "division · round", left-aligned, with the round short
+  full width; then a last small line with the division at the left and the round at the right
+  edge, the round short
   (`ROUND_SHORT`: of 32, of 16, quarter, semi, final). Faint dotted rules sit under the first
   line, between the fighters and above the last line.
 - The two fighters of a bout are separated by a little space and a faint dotted rule
