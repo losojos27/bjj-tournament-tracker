@@ -93,7 +93,7 @@
   .name .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .name .dot{flex:none;width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.6;align-self:flex-start;margin-top:.5em}   /* stands in for the flag as each fighter's bullet */
   .name .nmw{min-width:0;flex:1}   /* club events: the fighter's name with the team in small type under it */
-  .name .nmw .nm{display:block}
+  .name .nmw{line-height:0} .name .nmw .nm{display:block;line-height:1.35}   /* no stray line height under the team line */
   .tm{display:inline-block;max-width:100%;vertical-align:top;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.68rem;line-height:1.2;font-weight:400;color:var(--text-muted)}
   .follow-card .tm{display:block;font-family:var(--font-body,inherit);font-size:var(--fs-eyebrow);letter-spacing:0;margin-top:2px}
   .row.fol .tm,.bx.fol .tm,.panel.follow-card .tm{color:var(--text-primary)}
@@ -102,7 +102,7 @@
   .dsel select:focus-visible{box-shadow:0 0 0 2px var(--accent-soft)}
   html.club .bracket{--pitch:128px}   /* two more small lines per box */
   html.club .bx .name{padding:1px 0;line-height:1.3} html.club .bx .tm{line-height:1.15}
-  html.club .vs .name{padding:2px 0}
+  html.club .vs .name{padding:2px 0 3px}   /* the gap under a team name equals the gap above a fighter's name */
   /* the two fighters of a bout: a little air and a faint dotted rule between them (Lee, Dec 11), on every event */
   .bx .name + .name,.vs .name + .name{border-top:1px dotted var(--hairline-strong);border-radius:0;margin-top:3px;padding-top:4px}
   html.club .bx .name + .name{padding-top:4px} html.club .vs .name + .name{padding-top:5px}
