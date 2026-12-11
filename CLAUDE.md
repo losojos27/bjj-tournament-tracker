@@ -20,7 +20,8 @@ the link. The repo name is deliberately generic because it will cover more than 
 list. Since then: the competition simulator and hosted `?demo` (Sept 21), the custom domain via
 Terraform (Sept 21), the wide desktop/tablet layout (Sept 21), and the ACBJJ 23 fight-card page
 (Nov 13, its own section below) are done and pushed. The sync cron is commented out, the Day 2
-routine is disabled and `card-sync.yml` is manual-only, so nothing runs between events. Next
+routine is disabled and `card-sync.yml` is manual-only, so nothing runs between events;
+re-enable the cron in `sync.yml` before the next Flo event. Next
 is the tournament selector, then a look at ibjjf.com's data for the IBJJF Austin Open (January
 2027, the real deadline), then the sync on Lambda; details under "Next" at the end. Use the
 simulator (`node scripts/sim/server.mjs`, "Simulator" under Architecture) before and after any
@@ -48,7 +49,7 @@ node scripts/sim/test.mjs        # the competition simulator: timeline, both fak
 node scripts/card/test.mjs       # the fight-card projection and both card syncs' parsers (35 checks)
 node scripts/card/acbjj-sync.mjs # ACBJJ's card page -> data/acbjj23/card.json
 node scripts/card/smoothcomp-sync.mjs  # Smoothcomp's mat schedule -> data/acbjj23/schedule.json
-gh workflow run card-sync.yml    # loop that schedule sync on GitHub for ~5 hours (manual only)
+gh workflow run card-sync.yml    # loop that schedule sync on GitHub for ~5.5 hours (manual only)
 node scripts/card/record.mjs '7=<winner name>'  # record a winner read off Smoothcomp's bracket page (seq=name)
 node scripts/sim/server.mjs      # run a simulated ADCC: tracker at http://localhost:8766/?sim, controls at /sim/
                                  #   --speed 20 --from SF --sync 300 --port 8766 --host 0.0.0.0 (phone on the same wifi)
@@ -67,9 +68,10 @@ The script's last statement is the entry point: if `window.QUEUE_TEST` is a func
 the engine (`queue`, `S`, `SIM`, `DEMO`, `fmtResult`, `liveResult`, `setData`, `setLive`,
 `forget`, `seen`) to it instead of booting; that is how the test loads the real code with stubs
 (a stubbed `document`/`window`, so `render()` never runs there — UI changes are checked in a
-browser against the demo, not by the harness). The three test files are each one script with
+browser against the demo, not by the harness). The three Node test files are each one script with
 sequential `ok()` checks that throw on the first failure; there is no per-test selection, so
-run the whole file (`node scripts/queue-test.js`, ~34 checks in scenarios A–J).
+run the whole file (`node scripts/queue-test.js`, 34 checks in scenarios A–J).
+`scripts/sync-loop-test.sh` is the fourth test, a shell integration test that is also run whole.
 
 Browser checks: serve the repo (`python3 -m http.server 8000`), open `http://localhost:8000/?demo`
 (the replay needs no live event; the card page is `/acbjj23/` and reads the committed
@@ -172,7 +174,9 @@ scale beside the bracket looked oversized. A `matchMedia` change listener re-ren
 tablet rotates. Lee's read on following in the column: keep it, at the bottom; drop it if it
 isn't earning the space. The mock that settled left-vs-right and the type scale:
 https://claude.ai/artifact/FMqBZEdRhEeHnuLd8R29do (research summary: right rail for
-secondary content, bracket reads left-to-right from the left edge).
+secondary content, bracket reads left-to-right from the left edge). Open question: whether narrower
+bracket columns (~220px) are wanted on a laptop, where a four-round men's bracket still scrolls
+sideways below ~1500px; Lee hasn't said.
 
 **Simulator (`scripts/sim/`).** `core.mjs` is pure (no Node imports, so it can run in a browser
 later): it turns a finished event (`adcc-2026-final.json`, a frozen copy of the final
@@ -190,6 +194,8 @@ file is a **snapshot every `sync` event-seconds** while the mats feed is live, w
 real system behaved and is what makes feed-versus-file bugs reproducible.
 `core.mjs` also holds the event clock (`createClock`: speed, pause, jump, sync, a saved state
 that survives a reload), shared by the server and the in-browser demo so they can't drift.
+Deliberately not built (Lee, Sept 21: "hold off"): failure injection (test-division bouts, a
+dead feed, an empty upcoming list) for rehearsing the Sept 13 incidents.
 
 **Demo mode (`?demo`, any host).** The same core runs inside the page: `demoReady()` imports
 `./scripts/sim/core.mjs` and fetches the frozen fixture, both same-origin, so the CSP is
@@ -250,7 +256,7 @@ looks like when it does.
   the mat id). It sends no CORS header, so the browser can't read it: `scripts/card/
   smoothcomp-sync.mjs` writes `data/acbjj23/schedule.json`, and `.github/workflows/
   card-sync.yml` (manual dispatch only) runs it through `scripts/sync-loop.sh` every 2 minutes
-  for ~5 hours. An unchanged schedule is rewritten every 10 minutes as a heartbeat.
+  for ~5.5 hours (150 passes). An unchanged schedule is rewritten every 10 minutes as a heartbeat.
 - **Blocks carry no names and no winners.** They are matched to the card by running order and
   checked by rule set and weight (`sig()`); on any mismatch the file says `ok:false` and the
   page falls back to the clock rather than put a time on the wrong bout. The Smoothcomp pages
@@ -429,29 +435,12 @@ The page's CSP, `SIM` gate and demo are hostname-agnostic, verified on the new o
 
 ## Next (agreed Sept 13–15, after ADCC ended)
 
-ADCC 2026 is done: Lee used the page all of finals day and reported no UX or functionality
-punch list. The sync schedule is commented out in `sync.yml` and the Day 2 routine is disabled;
-re-enable the cron before the next event. Three items follow, numbered as they were raised;
-the working order is the one agreed under item 1: selector (item 2) → a day on ibjjf.com's
-data → the sync on Lambda.
+Working order: tournament selector → a day on ibjjf.com's data → the sync on Lambda. The
+deadline is the IBJJF Austin Open in January 2027, where Lee expects to share the page with
+many parents. A WNO may happen before then, but it's one fight at a time and won't show the
+app's strengths.
 
-**0. A competition simulator** — done Sept 21 (`scripts/sim/`, see Architecture), including the
-hosted `?demo` mode. Deliberately not built (Lee, Sept 21: "hold off"): failure injection
-(test-division bouts, a dead feed, an empty upcoming list) for rehearsing the Sept 13 incidents.
-Also done since: the wide layout (Sept 21, "Wide layout" under Architecture); one open question
-from it is whether narrower bracket columns (~220px) are wanted on a laptop, where a four-round
-men's bracket still scrolls sideways below ~1500px — Lee hasn't said.
-
-**1. Hosting for scale** (Lee, Sept 15): Lee expects to share the page with many parents at
-the next IBJJF Austin Open, which is in January 2027 — that is the real deadline. A WNO may
-happen before then, but it's one fight at a time and won't show the app's strengths. Serving is not the constraint (GitHub Pages is a CDN); the real
-gaps are (a) IBJJF is not on FloArena, so the live layer and results need a new source
-adapter, (b) a sync that runs on a real schedule (EventBridge + Lambda every minute, not
-GitHub's loose cron), (c) a custom domain — done Sept 21, brackets.gracklefighter.com via Terraform in `infra/`.
-AWS is justified for (b) and possibly a proxy for (a); the page itself stays on Pages. Agreed
-order: selector → a day on ibjjf.com's data → the sync on Lambda → (domain, done).
-
-**2. Tournament selector.** Make the tournament a selectable event, not a constant. Lee wants this to cover IBJJF opens,
+**1. Tournament selector.** Make the tournament a selectable event, not a constant. Lee wants this to cover IBJJF opens,
 WNO, ADCC and everything between. Plan, in order:
 1. Pull the ADCC constants (event guid in sync and page, `DAY_DATES`, title, the ADCC day plan
    in `DEFAULT_BLOCKS`, the 30-min-before-3rd-place rule, team = country) into one event record;
@@ -464,3 +453,9 @@ WNO, ADCC and everything between. Plan, in order:
 3. IBJJF opens don't run on FloArena: they need a second source adapter producing the same
    `results.json` shape. Size it after looking at what ibjjf.com actually exposes; don't promise
    a duration before that.
+
+**2. Hosting for scale** (Lee, Sept 15). Serving is not the constraint (GitHub Pages is a CDN,
+and the page stays there). The gaps are (a) IBJJF is not on FloArena, so the live layer and
+results need the new source adapter above, and (b) a sync that runs on a real schedule
+(EventBridge + Lambda every minute, not GitHub's loose cron). AWS is justified for (b) and
+possibly a proxy for (a). The custom domain is done (Sept 21, `infra/`).

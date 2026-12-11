@@ -34,6 +34,7 @@ node scripts/queue-test.js     # check the schedule engine
 scripts/sync-loop-test.sh      # check the sync loop survives a competing push
 node scripts/sim/server.mjs    # replay ADCC 2026 as a live event: http://localhost:8766 (controls at /sim/)
 node scripts/sim/test.mjs      # check the simulator
+node scripts/card/test.mjs     # check the fight-card projection and its sync parsers
 python3 -m http.server 8000    # then open http://localhost:8000
 ```
 No build step, no dependencies (Node 18+ for the sync script). Serve over HTTP; the theme's fonts and the results fetch don't work from `file://`.
@@ -51,7 +52,10 @@ No build step, no dependencies (Node 18+ for the sync script). Serve over HTTP; 
 | `scripts/sim/` | Competition simulator: replays the finished event through fake versions of both feeds. |
 | `infra/` | Terraform for the AWS side: the custom domain's DNS record, state bucket bootstrap. |
 | `scripts/build-artifact.sh` | Builds `dist/artifact.html` for publishing as a Claude artifact. |
-| `.github/workflows/sync.yml` | Cron that runs the sync and commits changes. |
+| `acbjj23/index.html` | The ACBJJ 23 fight-card page. |
+| `scripts/card/` | Fight-card syncs (ACBJJ's card, Smoothcomp's schedule), projection engine, winner recorder, tests. |
+| `.github/workflows/sync.yml` | Runs the FloArena sync loop and commits changes. Manual dispatch between events; the cron is commented out. |
+| `.github/workflows/card-sync.yml` | Runs the Smoothcomp schedule sync loop. Manual dispatch only. |
 | `CLAUDE.md` | Handoff notes, data sources, known issues. |
 | `docs/case-study.md` | How the app was designed and built, as a record of the back-and-forth. |
 | `archive/` | Original Claude-chat handoff bundle. |
