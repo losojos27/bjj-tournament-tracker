@@ -666,8 +666,7 @@ function partRank(k,v){ if(k==='age'){ const n=+(v.match(/\d+/)||[0])[0]; return
 function divSelectsHtml(div){
   const cur=divParts(div); if(!cur) return '';
   return `<div class="dsel">${DSEL.map(([k,label])=>{ const vals=[...new Set(divs().map(d=>divParts(d)).filter(Boolean).map(p=>p[k]))].sort((a,b)=>partRank(k,a)-partRank(k,b)||a.localeCompare(b));
-    const more=v=>k==='age'?ageText(v):k==='weight'?weightText(cur.age,cur.sex,v):'';   // "Adult · 18+", "Medium Heavy · 175.6 to 188.6 lb"
-    return `<select data-dsel="${k}" aria-label="${label}">${vals.map(v=>`<option value="${esc(v)}" ${v===cur[k]?'selected':''}>${esc(v)}${more(v)?' · '+esc(more(v)):''}</option>`).join('')}</select>`; }).join('')}${partSelectHtml(div)}</div>`;   // nothing sits between this row and the round headings (Lee, Dec 11)
+    return `<select data-dsel="${k}" aria-label="${label}">${vals.map(v=>`<option ${v===cur[k]?'selected':''}>${esc(v)}</option>`).join('')}</select>`; }).join('')}${partSelectHtml(div)}</div>`;   // nothing sits between this row and the round headings (Lee, Dec 11)
 }
 // a drop-down changed: the division with that value that keeps as many of the other three as it can (age first, then
 // gender, belt, weight), since not every combination exists
@@ -679,7 +678,7 @@ function pickByPart(k,v){
 }
 // who a division is for, from ibjjf.com's own tables (DATA.classes). The age is the event year minus the year of
 // birth ("18+", "16"); a class's lower bound is the limit of the class below it ("175.6 to 188.6 lb"), the lightest is
-// "up to …" and the top class, which has no limit of its own, "over …". These ride inside the drop-downs' own labels.
+// "up to …" and the top class, which has no limit of its own, "over …". Never inside the drop-downs' labels (Lee, Dec 11).
 function ageText(age){ const born=((DATA&&DATA.classes||{}).ages||{})[String(age).replace(/ /g,'')]; if(!born) return '';
   return `${+EV.days[0].slice(0,4)-(+born.slice(0,4))}${/earlier/i.test(born)?'+':''}`; }
 function weightText(age,sex,weight){

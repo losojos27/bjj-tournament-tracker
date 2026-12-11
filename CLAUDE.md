@@ -122,10 +122,10 @@ mat's stream, through the same `safeVideo()` check as ADCC's video links. That i
 stream, not a replay of the fight. `classes` holds
 each division's weight limit and each age division's year of birth, read once from ibjjf.com
 (the event's `page` in its record and `/events/<id>/athletes-list-by-divisions`), not from the
-bracket site; the page puts them inside the drop-downs' own labels, "Adult · 18+" and "Medium Heavy ·
-175.6 to 188.6 lb" (`ageText()`, `weightText()`: a class's lower bound is the limit of the
-class below; the top class reads "over 215 lb"; no year of birth on screen), so they take no
-line of their own. Nothing, neither that nor "times are estimates",
+bracket site; `classLine()` turns them into "age 18+ · 175.6 to 188.6 lb" (a class's lower bound is the
+limit of the class below; the top class reads "over 215 lb"; no year of birth on screen).
+Where that goes on the page is not settled: Lee rejected a line above the round headings and
+rejected putting it inside the drop-downs' labels (Dec 11), so it is not shown yet. Nothing, neither that nor "times are estimates",
 may sit between the selector row and the round headings (Lee, Dec 11). An IBJJF fight number is a place in one mat's running
 order, so it is shown beside the mat ("mat 4 · fight 13"), never alone as `#13` (Lee, Dec 11). A pass skips
 divisions already `done`; all 402 take about 20 seconds. An unchanged result is rewritten
