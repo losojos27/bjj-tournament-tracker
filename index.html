@@ -730,7 +730,7 @@ function renderBrackets(){
   const anyOpen=div.rounds.some(r=>r.bouts.some((b,m)=>winnerOf(div,r.name,m)===null));
   h+=`<div class="bzone"><button type="button" class="chip small zbtn" data-zoom="fit" hidden>whole bracket</button><div class="bwrap" data-open-col="${openCol}"><div class="bracket" style="--n1:${n1}">`;
   for(const {r,from,to} of cols){
-    h+=`<div class="col"><h3>${ROUND_HEAD[r.name]||r.name}</h3><div class="slots">`;
+    h+=`<div class="col"><div class="slots">`;   // no round names over the columns (Lee, Dec 11)
     for(let m=from;m<to;m++) h+=`<div class="slot">${box(matchObj(div,r.name,m))}</div>`;
     h+=`</div></div>`;
   }
