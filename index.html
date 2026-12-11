@@ -87,6 +87,7 @@
   .row.fol .meta,.row.fol .t small,.panel.follow-card .sub,.bx.fol .meta .num{color:var(--text-primary)}   /* muted grey fails contrast on the tint */
   .row.fol.now{background:color-mix(in srgb, var(--cue-warning) 14%, color-mix(in srgb, var(--follow) 16%, var(--bg-card)))}
   .name .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .name .dot{flex:none;width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.6;align-self:flex-start;margin-top:.5em}   /* stands in for the flag as each fighter's bullet */
   .name .nmw{min-width:0;flex:1}   /* club events: the fighter's name with the team in small type under it */
   .name .nmw .nm{display:block}
   .tm{display:inline-block;max-width:100%;vertical-align:top;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.68rem;line-height:1.2;font-weight:400;color:var(--text-muted)}
@@ -467,7 +468,7 @@ function pName(p,mo,s,opts={}){
   if(p.tbd) return `<span class="name tbd">${esc(p.label)}</span>`;
   const c=['name', isFollow(p)?'follow':'', mo.w===s?'win':'', (mo.w!==null&&mo.w!==s)?'lose':''].join(' ');
   const seed='';   // seeds stay in the data but read as scores on screen
-  return `<button type="button" class="${c}" data-copy="${esc(p.name)}" title="copy name">${flagHtml(p.team)}${seed}${CLUB?`<span class="nmw"><span class="nm">${esc(p.name)}</span>${teamHtml(p.team)}</span>`:`<span class="nm">${esc(p.name)}</span>`}</button>`;
+  return `<button type="button" class="${c}" data-copy="${esc(p.name)}" title="copy name">${CLUB?'<span class="dot"></span>':flagHtml(p.team)}${seed}${CLUB?`<span class="nmw"><span class="nm">${esc(p.name)}</span>${teamHtml(p.team)}</span>`:`<span class="nm">${esc(p.name)}</span>`}</button>`;
 }
 // Flo's result string is "<score> <total match time> [TB1]"; the time is cumulative, so an overtime finish at
 // 14:17 means 4:17 into overtime after 10:00 of regulation. "SUB" + "6-0 6:53" -> "submission at 6:53";

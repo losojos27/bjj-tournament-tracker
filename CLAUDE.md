@@ -129,8 +129,9 @@ accents ignored); with nothing typed the row is every division, followed fighter
 (Lee, Dec 11: hiding the rest behind the search read as missing divisions). Lee's rule for a new event (Dec 11): the ADCC page is the spec, "exactly the same, just
 different tournaments and fighters"; the only differences allowed are where the source has no
 such data, each one told to him up front and filled with the nearest thing the source has.
-So: where ADCC shows a flag, a club event shows nothing on the left and the full team name in
-small type under the fighter's name (`teamHtml()`; boxes, up-next rows, follow cards), which
+So: where ADCC shows a flag, a club event shows a small dot (the flags worked as bullets that
+separate the two fighters; Lee, Dec 11) and the full team name in small type under the
+fighter's name (`teamHtml()`; boxes, up-next rows, follow cards), which
 Lee chose on Dec 11 after trying the name on the right and then initials on the left. That adds
 two lines per bracket box, so `html.club` raises `--pitch` to 118px (boxes there are ~106px).
 Where ADCC
