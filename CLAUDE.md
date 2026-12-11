@@ -124,8 +124,9 @@ each division's weight limit and each age division's year of birth, read once fr
 (the event's `page` in its record and `/events/<id>/athletes-list-by-divisions`), not from the
 bracket site; `classLine()` turns them into "age 18+ · 175.6 to 188.6 lb" (a class's lower bound is the
 limit of the class below; the top class reads "over 215 lb"; no year of birth on screen).
-Where that goes on the page is not settled: Lee rejected a line above the round headings and
-rejected putting it inside the drop-downs' labels (Dec 11), so it is not shown yet. Nothing, neither that nor "times are estimates",
+It is a small line above the drop-downs. Lee rejected it between the drop-downs and the
+round headings, and inside the drop-downs' labels (Dec 11); on a phone the drop-downs wrap to
+two rows, so anything placed after them ends up directly above the rounds. Nothing, neither that nor "times are estimates",
 may sit between the selector row and the round headings (Lee, Dec 11). An IBJJF fight number is a place in one mat's running
 order, so it is shown beside the mat ("mat 4 · fight 13"), never alone as `#13` (Lee, Dec 11). A pass skips
 divisions already `done`; all 402 take about 20 seconds. An unchanged result is rewritten
