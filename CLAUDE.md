@@ -397,8 +397,9 @@ WNO, ADCC and everything between. Plan, in order:
    different guid). Drop the block-order guess in favour of Flo's published order for non-ADCC
    events; it only fit ADCC's day plan.
 3. IBJJF opens don't run on FloArena: they need a second source adapter producing the same
-   `results.json` shape. Size it after looking at what ibjjf.com actually exposes; don't promise
-   a duration before that.
+   `results.json` shape. First look done Dec 11 (`docs/ibjjf-data-sources.md`): the brackets
+   are public HTML on bjjcompsystem.com, readable from a browser, with mat, time and loser
+   marks but no live clock; fight numbers are per mat. Read that file before sizing the adapter.
 
 **2. Hosting for scale** (Lee, Sept 15). Serving is not the constraint (GitHub Pages is a CDN,
 and the page stays there). The gaps are (a) IBJJF is not on FloArena, so the live layer and

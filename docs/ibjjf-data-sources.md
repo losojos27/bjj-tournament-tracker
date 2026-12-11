@@ -1,0 +1,28 @@
+# IBJJF data sources (first look, Dec 11, 2026)
+
+IBJJF runs its brackets on https://www.bjjcompsystem.com (linked from each event page on
+ibjjf.com). Looked at during the World No-Gi Championship 2026, tournament `3033`
+(Thu Dec 10 to Sat Dec 12, 24 mats, 402 divisions). Everything below was read with plain curl
+and a browser user agent: no login, no bot check, server-rendered HTML (no JSON found), and
+every response carries `access-control-allow-origin: *`, so a browser can read it directly.
+
+- `/tournaments/<id>/schedule`: every division with its estimated start ("09:30 AM, Thu") and
+  a link to its bracket. About 120 KB.
+- `/tournaments/<id>/categories`: the division list (about 400 KB, `cache-control: max-age=60`).
+- `/tournaments/<id>/categories/<categoryId>`: one division's bracket, 40 to 60 KB. Each match
+  has a header (`.bracket-match-header__fight` "FIGHT 32:", the mat, `.bracket-match-header__when`
+  "Sat 12/12 at 02:09 PM") and two `.match-card__competitor` blocks (seed number, name, club).
+  An unfilled slot reads "Winner of Fight 36, Mat 22" or "Defeated of Fight 32, Mat 22". The
+  loser of a decided match carries `match-competitor--loser`; byes are `.match-card__bye`; a
+  finished division has a podium block. No finish method anywhere.
+- `/tournaments/<id>/tournament_days/<dayId>`: "order of fights" for one day (ids 5399, 5400,
+  5401 here), four mats per page (`?page=N`), about 800 KB a page. Per mat, in order: time,
+  fight number, phase ("EL1", "QF", "F"), division, both competitors. Each fight has a status
+  dot (`.match-header__fight-status`); what its states look like was not checked.
+- **Fight numbers are per mat**, not per event (two "FIGHT 1" in one bracket, on mats 23 and
+  24): the key is mat + number + day.
+- Not found: a live clock or score feed (nothing like Flo's Firebase node in the page).
+- Times are the venue's local time with no zone in the markup.
+
+Not checked yet: how fast a result appears on a bracket page, how the status dot changes, and
+whether the times move during the day or stay as planned.
