@@ -4,28 +4,28 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-A dependency-free static web app (`index.html` plus the `field-manual-theme/` kit) that tracks
-BJJ tournament brackets and projects mat times, fed by FloArena. First event: ADCC World
-Championship 2026, Kraków, Sept 12–13. Lee uses it on a phone in the arena; other people get
+A dependency-free static web app (`index.html`, `events.js`, plus the `field-manual-theme/` kit)
+that tracks BJJ tournament brackets and mat times. Events are records in `events.js`; a picker
+in the header switches between them. First event: ADCC World Championship 2026, Kraków,
+Sept 12–13, fed by FloArena. Second: IBJJF No-Gi Worlds 2026, Las Vegas, Dec 10–12, fed by
+bjjcompsystem.com ("Events and the picker" and "IBJJF events" below). Lee uses it on a phone in the arena; other people get
 the link. The repo name is deliberately generic because it will cover more than ADCC.
 
 - **Live page (the one to share):** https://brackets.gracklefighter.com/ (GitHub Pages behind a
   custom domain; the old https://losojos27.github.io/bjj-tournament-tracker/ redirects there)
+- **No-Gi Worlds 2026:** https://brackets.gracklefighter.com/?event=nogiworlds2026
 - **Demo link (a replay of ADCC 2026 running in the browser, safe to hand to anyone):**
   https://brackets.gracklefighter.com/?demo
 - Claude artifact snapshot (no live feeds, results as of last republish):
   https://claude.ai/code/artifact/78d4a9a4-2636-4548-9de6-b03be85ae72e
 
-**Status (Dec 5, 2026):** ADCC 2026 is over; the page worked through finals day with no punch
-list. Since then: the competition simulator and hosted `?demo` (Sept 21), the custom domain via
-Terraform (Sept 21), the wide desktop/tablet layout (Sept 21), and the ACBJJ 23 fight-card page
-(Nov 13, "Fight-card events" below) are done and pushed. The sync cron is commented out, the Day 2
-routine is disabled and `card-sync.yml` is manual-only, so nothing runs between events;
-re-enable the cron in `sync.yml` before the next Flo event. Next
-is the tournament selector, then a look at ibjjf.com's data for the IBJJF Austin Open (January
-2027, the real deadline), then the sync on Lambda; details under "Next" at the end. Use the
-simulator (`node scripts/sim/server.mjs`, "Simulator" under Architecture) before and after any
-change to result or schedule logic; nothing has to wait for a live event.
+**Status (Dec 11, 2026):** the event picker and the IBJJF adapter were built on Dec 11, during
+No-Gi Worlds (Dec 10–12), and are live. `ibjjf-sync.yml` has a cron pinned to Dec 12–13 UTC:
+**remove that schedule once the event is over** (the dates recur every year). The FloArena sync
+cron is still commented out and `card-sync.yml` is manual-only; re-enable the cron in `sync.yml`
+before the next Flo event. What is left of the selector work is under "Next" at the end. Use
+the simulator (`node scripts/sim/server.mjs`, "Simulator" under Architecture) before and after
+any change to result or schedule logic; nothing has to wait for a live event.
 
 `archive/adcc-tracker.zip` is the original Claude-chat prototype Lee handed over on Sept 12;
 history only. `dist/` is git-ignored build output.
@@ -47,6 +47,9 @@ node scripts/queue-test.js       # schedule engine on its own small fixture (Flo
 scripts/sync-loop-test.sh        # the sync loop against a local bare repo with a competing push mid-loop
 node scripts/sim/test.mjs        # the competition simulator: timeline, both fake feeds, the HTTP server (114 checks)
 node scripts/card/test.mjs       # the fight-card projection and both card syncs' parsers (35 checks)
+node scripts/ibjjf/test.mjs      # the bjjcompsystem.com parsers, on hand-written markup (18 checks)
+node scripts/ibjjf/sync.mjs      # IBJJF brackets -> data/nogiworlds2026/results.json (--full re-reads finished divisions)
+gh workflow run ibjjf-sync.yml   # loop that sync on GitHub for ~5.5 hours
 node scripts/card/acbjj-sync.mjs # ACBJJ's card page -> data/acbjj23/card.json
 node scripts/card/smoothcomp-sync.mjs  # Smoothcomp's mat schedule -> data/acbjj23/schedule.json
 gh workflow run card-sync.yml    # loop that schedule sync on GitHub for ~5.5 hours (manual only)
@@ -70,8 +73,11 @@ the engine (`queue`, `S`, `SIM`, `DEMO`, `fmtResult`, `liveResult`, `setData`, `
 (a stubbed `document`/`window`, so `render()` never runs there — UI changes are checked in a
 browser against the demo, not by the harness). The three Node test files are each one script with
 sequential `ok()` checks that throw on the first failure; there is no per-test selection, so
-run the whole file (`node scripts/queue-test.js`, 34 checks in scenarios A–J).
-`scripts/sync-loop-test.sh` is the fourth test, a shell integration test that is also run whole.
+run the whole file (`node scripts/queue-test.js`, 38 checks in scenarios A–K; K is the IBJJF
+event). The harness prepends `events.js` to the app script, as the page loads it first.
+`scripts/sync-loop-test.sh` is a shell integration test, also run whole. On Lee's Mac it fails
+(seen Dec 11, with and without that day's changes): the global pre-push secret hook slows each
+push enough that the test's "outside push" loses its one-second race and is rejected.
 
 Browser checks: serve the repo (`python3 -m http.server 8000`), open `http://localhost:8000/?demo`
 (the replay needs no live event; the card page is `/acbjj23/` and reads the committed
@@ -82,10 +88,42 @@ and the phone path can be forced from the console with
 Deploy is `git push` to `main`; GitHub Pages redeploys in about a minute at the custom domain.
 The artifact snapshot (v32) predates the demo, the SEEN memory and the wide layout; if it is
 ever republished, run the build script, then publish `dist/artifact.html` with
-`data/results.json` attached (plus `field-manual-theme/theme.css`, `theme.js`, and both woff2
+`data/results.json` and `events.js` attached (plus `field-manual-theme/theme.css`, `theme.js`, and both woff2
 fonts the first time or whenever the theme changes). The live page is what gets shared now.
 
 ## Architecture
+
+**Events and the picker (Dec 11).** `events.js` is a classic script holding `EVENTS`, one record
+per event (id, title, place, `source`, data path, `days`, localStorage key `store`, whether
+`team` is a country or a club). The page loads it before the app script; the IBJJF sync and
+`queue-test.js` evaluate the same file. `EV` is chosen by `?event=<id>`, else the event this
+browser last picked (`bjjTracker.event`, written only by the picker), else the first record, so
+the shared bare link still opens ADCC for anyone who never picked. `?demo` and `?sim` always
+mean the first record. The picker is a native `<select>` in the header title plus chips in
+Settings; each event has its own `S` (follow list). `FLO`/`IBJJF` gate what differs. Not moved
+into the record yet: ADCC's `DEFAULT_BLOCKS`, start times and the 30-minute rule (still code in
+`index.html`, used only when `FLO`), the Flo guid inside `scripts/sync.mjs`, and the card page.
+
+**IBJJF events (`scripts/ibjjf/`, Dec 11).** `sync.mjs` reads bjjcompsystem.com's schedule
+page and one page per division (`parse.mjs`, pure; page layout in `docs/ibjjf-data-sources.md`)
+and writes the Flo `results.json` shape with additions: every bout has `mat`, `at` (ISO in the
+venue's zone, from `utcOffset` in the record) and `no` (the fight number people see); `n` is
+`<date>/<mat>/<no>` because fight numbers repeat across mats; a bye is `bye:true`, decided for
+whoever has it; an unfilled slot carries the site's own wording in `aWait`/`bWait`; a division
+has `done`. There is no `third` (IBJJF gives two bronzes) and no finish method. A pass skips
+divisions already `done`; all 402 take about 20 seconds. An unchanged result is rewritten
+every 10 minutes as a heartbeat. `ibjjf-sync.yml` loops it through `scripts/sync-loop.sh`.
+In the page, `queue()` hands off to `sourceQueue()`: every fight still to run at the source's
+time and mat, nothing projected, no intermission rule. `slot()` shows `aWait`/`bWait`
+("winner of #36 on mat 22") instead of propagating names. There is no live mat feed
+(`liveState` `'none'`), so no mat cards and no live results; the status line is just the sync
+time. An undecided fight more than an hour past its time drops out of up next unless a
+followed fighter is in it (the site leaves fights that never ran undecided). With more than 24
+divisions the chip row becomes a search box (`#divq`, matches division and fighter names,
+accents ignored) whose empty state shows the current division and the followed fighters'
+divisions. No flags when `team` is a club; a follow entry matches a club name. Follow matching
+ignores accents everywhere (`fold()`). `fmt()` puts the weekday on a time that isn't today.
+The results file is about 1.5 MB (170 KB gzipped) and the page polls it every 2 minutes.
 
 Three layers, all read-only:
 
@@ -352,7 +390,8 @@ The page's CSP, `SIM` gate and demo are hostname-agnostic, verified on the new o
 
 - Public by design: the repo and the Pages site are public; the page holds no secrets, sets no
   cookies, sends nothing anywhere. The only outbound requests are same-origin (`results.json`,
-  theme, fonts) and reads of FloArena's public Firebase feed. A `<meta>` CSP in the head pins
+  theme, fonts, `events.js`) and reads of FloArena's public Firebase feed (bjjcompsystem.com is
+  read by the sync, never by the browser). A `<meta>` CSP in the head pins
   that: `connect-src 'self' https://floarena.firebaseio.com`, no objects/frames/forms, no
   external scripts. Inline script/style are allowed because the page is one file. The meta is
   ignored on the artifact host (it wraps the body), which has its own CSP.
@@ -363,11 +402,12 @@ The page's CSP, `SIM` gate and demo are hostname-agnostic, verified on the new o
 - The Actions workflow runs only on schedule and manual dispatch (never on pull requests), with
   the default `GITHUB_TOKEN` scoped to `contents: write`; it executes repo code, not feed data.
   The cloud routine pushes as Lee with the repo cloned; its prompt limits it to three files.
-- Per-viewer state is browser storage only. localStorage: `adcc26` (`S`: follow list, mats,
-  day starts, slot minutes, `breakUntil`, bracket division), `bjjTracker.theme`, and
+- Per-viewer state is browser storage only. localStorage: one `S` per event under the record's
+  `store` key (`adcc26` for ADCC, `bjjTracker.s.<id>` for later events: follow list, mats,
+  day starts, slot minutes, `breakUntil`, bracket division, division search), `bjjTracker.event`
+  (the picked event), `bjjTracker.theme`, and
   `bjjTracker.seen.<event guid>` (remembered live finishes, 12 h). sessionStorage:
-  `bjjTracker.demo` (the demo clock). `adcc26` is the one key not scoped to an event; the
-  tournament selector has to deal with that.
+  `bjjTracker.demo` (the demo clock).
 - The `gh` token on Lee's Mac has the `workflow` scope (needed to push `sync.yml`); it is in the
   macOS keychain, never in the repo. Git history was scanned for secrets: none.
 
@@ -386,23 +426,25 @@ deadline is the IBJJF Austin Open in January 2027, where Lee expects to share th
 many parents. A WNO may happen before then, but it's one fight at a time and won't show the
 app's strengths.
 
-**1. Tournament selector.** Make the tournament a selectable event, not a constant. Lee wants this to cover IBJJF opens,
-WNO, ADCC and everything between. Plan, in order:
-1. Pull the ADCC constants (event guid in sync and page, `DAY_DATES`, title, the ADCC day plan
-   in `DEFAULT_BLOCKS`, the 30-min-before-3rd-place rule, team = country) into one event record;
-   sync writes `data/<event>/results.json`; the page reads an event list, shows a picker, and
-   remembers the choice. Keep ADCC as the only entry at first so the shared link doesn't change.
-2. Before the next Flo event (WNO or whichever is first): add its record, run the sync a day
-   early, run `/spectator-audit` on it. FloArena events are configuration only (same endpoints,
-   different guid). Drop the block-order guess in favour of Flo's published order for non-ADCC
-   events; it only fit ADCC's day plan.
-3. IBJJF opens don't run on FloArena: they need a second source adapter producing the same
-   `results.json` shape. First look done Dec 11 (`docs/ibjjf-data-sources.md`): the brackets
-   are public HTML on bjjcompsystem.com, readable from a browser, with mat, time and loser
-   marks but no live clock; fight numbers are per mat. Read that file before sizing the adapter.
+**1. Tournament selector: what is left.** The picker, the event list and the IBJJF adapter are
+done (Dec 11; "Events and the picker" and "IBJJF events" under Architecture). Still open:
+1. Move the rest of ADCC's constants into its record (`DEFAULT_BLOCKS`, start times, the
+   30-minute rule, the guid in `scripts/sync.mjs`) and have the Flo sync write
+   `data/<event>/results.json`. Check with the simulator before and after.
+2. Put ACBJJ 23 (the card page) in `events.js` so the picker reaches it.
+3. Run `/spectator-audit` on the IBJJF event; nothing about it has been audited or seen by Lee
+   on a phone. Open questions from the build: whether club names should show beside fighters,
+   and whether a 1.5 MB results file is acceptable on arena wifi or should be split by day.
+4. For the Austin Open: add its record (tournament id from the event's page on ibjjf.com), set
+   the cron dates in `ibjjf-sync.yml`, run the sync a day early. IBJJF events are then
+   configuration only. Not yet known: how fast a result reaches a bracket page, and whether
+   there is any usable "on the mat now" signal (the order-of-fights page lists only fights
+   still to come, with moving estimates).
+5. Before the next Flo event: add its record, run the sync a day early, drop the block-order
+   guess for non-ADCC events in favour of Flo's published order.
 
 **2. Hosting for scale** (Lee, Sept 15). Serving is not the constraint (GitHub Pages is a CDN,
 and the page stays there). The gaps are (a) IBJJF is not on FloArena, so the live layer and
-results need the new source adapter above, and (b) a sync that runs on a real schedule
+results needed a source adapter (built Dec 11, run from GitHub Actions for now), and (b) a sync that runs on a real schedule
 (EventBridge + Lambda every minute, not GitHub's loose cron). AWS is justified for (b) and
 possibly a proxy for (a). The custom domain is done (Sept 21, `infra/`).

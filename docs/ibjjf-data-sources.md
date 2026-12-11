@@ -24,5 +24,15 @@ every response carries `access-control-allow-origin: *`, so a browser can read i
 - Not found: a live clock or score feed (nothing like Flo's Firebase node in the page).
 - Times are the venue's local time with no zone in the markup.
 
-Not checked yet: how fast a result appears on a bracket page, how the status dot changes, and
-whether the times move during the day or stay as planned.
+Bracket layout (surveyed across all 402 divisions): each match card has
+`id='match-<bracket>-<pos>'`, `pos` being a place in a 16-slot tree (1-8, 9-12, 13-14, 15; 9 is
+fed by 1 and 2, and so on). A division of up to 16 is one bracket and uses only the top
+positions it needs (a 3- or 4-person division is 13, 14, 15). A bigger one is 2, 4 or 8 full
+brackets ("Bracket 1/8"…) plus a last "Finals" bracket with that many slots. Three-person
+divisions are common (86 of 402): the loser of the first fight meets the top seed. A bye card
+has no header and a `.match-card__bye`. The order-of-fights page lists only fights still to
+come and its times moved between two reads 20 minutes apart; the dot's markup did not differ
+between fights.
+
+Not checked yet: how fast a result appears on a bracket page, and whether the bracket pages'
+own times move the way the order-of-fights times do.
