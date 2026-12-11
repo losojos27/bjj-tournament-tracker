@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-title" content="ADCC">
 <meta name="theme-color" content="#f1f0ed" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#343331" media="(prefers-color-scheme: dark)">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://floarena.firebaseio.com; object-src 'none'; base-uri 'self'; form-action 'none'; frame-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://floarena.firebaseio.com https://www.bjjcompsystem.com; object-src 'none'; base-uri 'self'; form-action 'none'; frame-src 'none'">
 <script>try{var t=localStorage.getItem('bjjTracker.theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
 <link rel="stylesheet" href="field-manual-theme/theme.css">
 <style>
@@ -318,8 +318,36 @@ function demoControl(cmd){ const c=demo.clock; if(!c) return; const [k,v]=String
   demoSave(); loadData().then(loadLive).then(render); }
 
 async function loadData(){
-  try{ if(DEMO) DATA=await demoResults(); else { const r=await fetch(DATA_URL+'?t='+Date.now(),{cache:'no-store'}); if(!r.ok) throw new Error('HTTP '+r.status); DATA=await r.json(); } dataErr=null; forgetConfirmed(); }
+  try{ if(DEMO) DATA=await demoResults(); else { const r=await fetch(DATA_URL+'?t='+Date.now(),{cache:'no-store'}); if(!r.ok) throw new Error('HTTP '+r.status); DATA=await r.json(); } dataErr=null; forgetConfirmed(); applyFresh(); if(IBJJF&&!freshAt) loadFresh(); }   // the first direct read follows the first load
   catch(e){ dataErr=e; }
+  refresh();
+}
+// ---------- IBJJF: the brackets this viewer cares about, read straight from the source ----------
+// The synced file is minutes behind and some fights last one. bjjcompsystem.com lets any page read it, so the
+// browser re-reads the few divisions that matter here (the one on screen and the followed fighters') every 30 s with
+// the sync's own parser, and lays them over the synced data until the sync catches up. IBJJF caches those pages
+// for a minute, so that is the floor.
+const FRESH=new Map();   // division id -> {at, rounds, done}, newer than the synced file
+let freshAt=0, freshErr=false, ibjjfParse=null;
+function freshWanted(){
+  if(!DATA) return []; const out=new Map(), cur=currentDiv(); if(cur) out.set(cur.id,cur);
+  for(const d of divs()){ if(out.size>=8) break; if(!d.done&&d.rounds.some(r=>r.bouts.some(b=>isFollow(b.a)||isFollow(b.b)))) out.set(d.id,d); }
+  return [...out.values()];
+}
+function applyFresh(){   // after every load of the synced file: keep what we read ourselves if it is newer
+  if(!DATA) return; const synced=new Date(DATA.updated).getTime()||0;
+  for(const d of DATA.divs){ const f=FRESH.get(d.id); if(!f) continue; if(f.at<=synced){ FRESH.delete(d.id); continue; } d.rounds=f.rounds; d.done=f.done; }
+}
+async function loadFresh(){
+  if(!IBJJF||!DATA||document.hidden) return;
+  try{ ibjjfParse=ibjjfParse||await import('./scripts/ibjjf/parse.mjs');
+    const ctx={year:EV.days[0].slice(0,4), utcOffset:EV.utcOffset}; let ok=0;
+    await Promise.all(freshWanted().map(async d=>{ const at=Date.now();
+      const r=await fetch(`https://www.bjjcompsystem.com/tournaments/${EV.ibjjf}/categories/${encodeURIComponent(String(d.id).replace(/^c/,''))}`); if(!r.ok) throw new Error('HTTP '+r.status);
+      const b=ibjjfParse.parseBracket(await r.text(),ctx); if(!b) return;
+      FRESH.set(d.id,{at,rounds:b.rounds,done:b.done}); ok++; }));
+    if(ok){ applyFresh(); freshAt=Date.now(); } freshErr=false;
+  }catch(e){ freshErr=true; }
   refresh();
 }
 async function loadLive(){
@@ -775,7 +803,8 @@ function renderStatus(){
   const n=liveInProgress().length, lingering=n?0:matCards().length;   // the section below shows finished cards for a while; say so rather than "nothing"
   const liveTxt = liveState==='none' ? '' : liveState==='ok' ? (n?`<b>${n===1?'1 bout':n+' bouts'} on the mats</b>`:lingering?'between bouts':'nothing on the mats') : liveState==='bad' ? `<span class="bad">live feed lost</span>` : `live feed off`;
   const simTxt = SIMULATED ? `<span class="bad">${DEMO?'demo':'simulation'}${simSpeed()!==1?' ×'+simSpeed():''}${DATA&&DATA.sim&&DATA.sim.paused?' paused':''}</span> · ` : '';   // never mistakable for the real thing
-  s.innerHTML = liveState==='none' ? `${dataTxt}${stale}` : `${simTxt}${liveTxt}${stale}<span class="sync"> · ${dataTxt}</span>`;
+  const freshTxt = IBJJF&&freshAt ? `your brackets read ${ago(freshAt)}${freshErr?' <span class="bad">(retrying)</span>':''} · ` : '';
+  s.innerHTML = liveState==='none' ? `${freshTxt}${dataTxt}${stale}` : `${simTxt}${liveTxt}${stale}<span class="sync"> · ${dataTxt}</span>`;
 }
 // a bracket redraw into `root`: keep where the bracket and the chip row were scrolled to (keepX/keepC from before the
 // redraw, -1 for a fresh open), then place a fresh open on the last completed round with the next one peeking in
@@ -826,7 +855,7 @@ document.querySelector('.top').addEventListener('click',e=>{ const b=e.target.cl
 $('#main').addEventListener('click',e=>{
   const dm=e.target.closest('[data-demo]'); if(dm){ demoControl(dm.dataset.demo); return; }
   const evb=e.target.closest('[data-event]'); if(evb){ pickEvent(evb.dataset.event); return; }
-  const bd=e.target.closest('[data-bdiv]'); if(bd){ S.bracketDiv=bd.dataset.bdiv; bracketFresh=true; save(); render(); return; }
+  const bd=e.target.closest('[data-bdiv]'); if(bd){ S.bracketDiv=bd.dataset.bdiv; bracketFresh=true; save(); render(); loadFresh(); return; }
   const cp=e.target.closest('[data-copy]'); if(cp){ copyText(cp.dataset.copy); return; }
   const th=e.target.closest('[data-theme-set]'); if(th){ setThemeMode(th.dataset.themeSet); render(); return; }
   if(e.target.id==='reset'){ // two-tap confirm: native confirm() is blocked in sandboxed iframes
@@ -842,7 +871,7 @@ function renderTitle(){ const t=$('#title'); if(!t) return; document.documentEle
 $('#main').addEventListener('change',e=>{
   const t=e.target;
   if(t.dataset.part){ const d=currentDiv(); t.blur(); if(d){ PART[d.id]=t.value; bracketFresh=true; } render(); return; }
-  if(t.dataset.dsel){ const d=pickByPart(t.dataset.dsel,t.value); t.blur(); if(d){ S.bracketDiv=d.id; bracketFresh=true; save(); } render(); return; }
+  if(t.dataset.dsel){ const d=pickByPart(t.dataset.dsel,t.value); t.blur(); if(d){ S.bracketDiv=d.id; bracketFresh=true; save(); } render(); loadFresh(); return; }
   if(t.id==='follow'){ S.follow=t.value.split(',').map(x=>x.trim()).filter(Boolean); save(); }
   if(t.id==='mats'){ S.mats=Math.max(1,+t.value||1); save(); }
   if(t.id==='breakUntil'){ S.breakUntil=t.value||''; save(); }
@@ -850,14 +879,15 @@ $('#main').addEventListener('change',e=>{
   if(t.dataset.dur){ S.dur[t.dataset.dur]=+t.value||12; save(); }
 });
 // entry point. A test harness sets window.QUEUE_TEST to a callback and gets the engine instead of a boot.
-if(typeof window.QUEUE_TEST==='function') window.QUEUE_TEST({queue, pickByPart, isFollow, classLine, partCols, defaultPart, PART, S, SIM, DEMO, fmtResult, liveResult, setData:d=>{DATA=d; forgetConfirmed();}, setLive:l=>{LIVE=l; rememberFinished();}, forget:()=>SEEN.clear(), seen:()=>SEEN.size});
+if(typeof window.QUEUE_TEST==='function') window.QUEUE_TEST({queue, pickByPart, isFollow, classLine, partCols, defaultPart, PART, S, SIM, DEMO, fmtResult, liveResult, setData:d=>{DATA=d; forgetConfirmed(); applyFresh();}, FRESH, setLive:l=>{LIVE=l; rememberFinished();}, forget:()=>SEEN.clear(), seen:()=>SEEN.size});
 else {
   renderTitle(); loadState(); restoreSeen(); loadData(); loadLive();
   // refresh loops: results every 60 s, live mats every 15 s (3 s and 1.5 s in a simulation, which runs many times
   // faster than a real day); the settings tab is left alone while you type
   const every=(fn,ms)=>{ const tick=()=>{ if(!quiet()) fn(); setTimeout(tick,ms); }; setTimeout(tick,ms); };
   every(loadData, SIMULATED?3000:IBJJF?120000:60000); every(loadLive, SIMULATED?1500:15000);
-  document.addEventListener('visibilitychange',()=>{ if(!document.hidden){ loadData(); loadLive(); } });
+  if(IBJJF) every(loadFresh,30000);
+  document.addEventListener('visibilitychange',()=>{ if(!document.hidden){ loadData(); loadLive(); loadFresh(); } });
   if(window.matchMedia) window.matchMedia('(min-width:1000px)').addEventListener('change',()=>{ if(tab==='next'&&wide()) tab='brackets'; render(); });   // rotating a tablet swaps layouts
 }
 </script>

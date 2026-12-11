@@ -167,6 +167,12 @@ ok(load({hostname:'192.168.1.20',search:'?sim=1'}).SIM===true && load({hostname:
     ib.PART.big='all'; ok(shape()==='R32:0-16,R16:0-8,QF:0-4,SF:0-2,F:0-1', 'K: all brackets is the whole tree');
     ib.S.follow=['r11a']; ok(ib.defaultPart(big)==='b1', 'K: a followed fighter in the second half opens bracket 2');
     ib.S.follow=['fa']; ok(ib.defaultPart(big)==='fin', 'K: a followed fighter whose next fight is the final opens the finals'); }
+  // what the browser read from IBJJF itself lies over an older synced file, and gives way to a newer one
+  { const mk=(w,upd)=>({updated:new Date(upd).toISOString(),event:{},mats:[],divs:[{id:'c9',name:'Adult Male Black Light',sex:'m',kind:'ibjjf',size:2,done:false,third:null,rounds:[{name:'F',bouts:[B(7,3,soon(-5),P('X',1,'T'),P('Y',2,'T'),w===null?{}:{w,decided:true})]}]}]});
+    const now=Date.now(); ib.setData(mk(null,now-240000)); ok(ib.queue().list.length===1, 'K: the synced file still has the fight to run');
+    ib.FRESH.set('c9',{at:now-20000,rounds:mk(0,now).divs[0].rounds,done:true}); ib.setData(mk(null,now-240000));
+    ok(ib.queue().list.length===0, 'K: a result read from IBJJF 20 s ago beats a synced file four minutes old');
+    ib.setData(mk(1,now)); ok(ib.FRESH.size===0, 'K: a newer synced file wins and the browser\'s copy is dropped'); }
   // the line under the selector: who the division is for
   { const D2=name=>({id:name,name,sex:'m',kind:'ibjjf',size:0,done:true,third:null,rounds:[{name:'F',bouts:[]}]});
     const names=['Adult Male Black Rooster','Adult Male Black Middle','Adult Male Black Ultra Heavy','Juvenile 1 Male Blue Light','Master 3 Female Brown Light'];

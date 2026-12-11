@@ -73,7 +73,7 @@ the engine (`queue`, `S`, `SIM`, `DEMO`, `fmtResult`, `liveResult`, `setData`, `
 (a stubbed `document`/`window`, so `render()` never runs there — UI changes are checked in a
 browser against the demo, not by the harness). The three Node test files are each one script with
 sequential `ok()` checks that throw on the first failure; there is no per-test selection, so
-run the whole file (`node scripts/queue-test.js`, 52 checks in scenarios A–K; K is the IBJJF
+run the whole file (`node scripts/queue-test.js`, 55 checks in scenarios A–K; K is the IBJJF
 event). The harness prepends `events.js` to the app script, as the page loads it first.
 `scripts/sync-loop-test.sh` is a shell integration test, also run whole. On Lee's Mac it fails
 (seen Dec 11, with and without that day's changes): the global pre-push secret hook slows each
@@ -132,8 +132,14 @@ every 10 minutes as a heartbeat. `ibjjf-sync.yml` loops it through `scripts/sync
 In the page, `queue()` hands off to `sourceQueue()`: every fight still to run at the source's
 time and mat, nothing projected, no intermission rule. `slot()` shows `aWait`/`bWait`
 ("winner of mat 22 fight 36") instead of propagating names. There is no live mat feed
-(`liveState` `'none'`), so no mat cards and no live results; the status line is just the sync
-time. An undecided fight more than an hour past its time drops out of up next unless a
+(`liveState` `'none'`), so no mat cards. Because the synced file is minutes behind and some
+fights last one (Lee, Dec 11: five minutes "is not acceptable"), the browser also reads
+bjjcompsystem.com itself (`loadFresh()`, every 30 s, tab visible): the division on screen and
+the followed fighters' unfinished divisions, at most eight, parsed with the sync's own
+`parse.mjs` and laid over the synced data (`FRESH`, `applyFresh()`) until a newer synced file
+arrives. IBJJF caches those pages for 60 s (`cache-control: max-age=60`), so a followed
+fighter's result is at most about 90 s old; every other fight still waits for the sync. The
+status line reads "your brackets read just now · synced 5:24 pm". An undecided fight more than an hour past its time drops out of up next unless a
 followed fighter is in it (the site leaves fights that never ran undecided). With more than 24
 divisions (`MANY_DIVS`) the row of division buttons is replaced by four drop-downs, age,
 gender, belt and weight, the way IBJJF names a division (Lee, Dec 11: buttons don't work for
@@ -445,9 +451,10 @@ The page's CSP, `SIM` gate and demo are hostname-agnostic, verified on the new o
 
 - Public by design: the repo and the Pages site are public; the page holds no secrets, sets no
   cookies, sends nothing anywhere. The only outbound requests are same-origin (`results.json`,
-  theme, fonts, `events.js`) and reads of FloArena's public Firebase feed (bjjcompsystem.com is
-  read by the sync, never by the browser). A `<meta>` CSP in the head pins
-  that: `connect-src 'self' https://floarena.firebaseio.com`, no objects/frames/forms, no
+  theme, fonts, `events.js`), reads of FloArena's public Firebase feed, and, on IBJJF events,
+  reads of the viewer's own divisions' pages on bjjcompsystem.com (public, CORS-open; the HTML
+  is parsed with regular expressions, never inserted, and everything from it goes through `esc()`). A `<meta>` CSP in the head pins
+  that: `connect-src 'self' https://floarena.firebaseio.com https://www.bjjcompsystem.com`, no objects/frames/forms, no
   external scripts. Inline script/style are allowed because the page is one file. The meta is
   ignored on the artifact host (it wraps the body), which has its own CSP.
 - Everything from the feeds is untrusted: every name, team, result, clock, round and label goes
