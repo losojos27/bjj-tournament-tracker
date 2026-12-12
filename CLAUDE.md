@@ -99,8 +99,8 @@ per event (id, title, place, `source`, data path, `days`, localStorage key `stor
 `queue-test.js` evaluate the same file. `EV` is chosen by `?event=<id>`, else the event this
 browser last picked (`bjjTracker.event`, written only by the picker), else the first record, so
 the shared bare link still opens ADCC for anyone who never picked. `?demo` and `?sim` always
-mean the first record. The picker is a native `<select>` in the header title plus chips in
-Settings. On a phone (≤ 480px) the header shows the record's `short` name when it has one and
+mean the first record. The picker is a native `<select>` in the header title and nowhere else (an event
+section in Settings was removed on Dec 12, Lee: the drop-down is enough). On a phone (≤ 480px) the header shows the record's `short` name when it has one and
 no place, so the status beside it is never cut off (Lee, Dec 11); each event has its own `S` (follow list). `FLO`/`IBJJF` gate what differs.
 A Flo record also carries what used to be constants in the page: `blocks` (the assumed running
 order), `starts`, `mats`, `gap3` (minutes before 3rd place; absent means no such pause) and

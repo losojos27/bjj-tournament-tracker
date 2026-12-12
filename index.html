@@ -765,12 +765,8 @@ function renderSettings(){
     <div class="chip-row">${[['R16','round of 16 (day 1)'],['QF','quarterfinals'],['SF','semifinals'],['third','3rd place'],['finals','finals'],['absolute','absolute']].filter(([k])=>dc.targets[k]!==undefined).map(([k,l])=>`<button type="button" class="chip" data-demo="jump:${k}">${l}</button>`).join('')}</div>
     <div class="note"><a class="plain" href="./">leave the demo and see the real page</a></div>
   </div>` : '';
-  const evPanel = EVENTS.length>1&&!SIMULATED ? `
-  <h2 class="section-title">event</h2>
-  <div class="panel"><div class="chip-row">${EVENTS.map(e=>`<button type="button" class="chip ${e.id===EV.id?'active':''}" data-event="${esc(e.id)}">${esc(e.title)}</button>`).join('')}</div>
-    <div class="note">each event keeps its own follow list.</div></div>` : '';
   const teamWord = EV.team==='country'?'countries':'teams';
-  return `${demoPanel}${evPanel}
+  return `${demoPanel}
   <h2 class="section-title">following</h2>
   <div class="panel">
     <input class="field" id="follow" value="${esc(S.follow.join(', '))}" placeholder="names or ${teamWord}, comma separated" aria-label="following" autocomplete="off" autocapitalize="words">
@@ -888,7 +884,6 @@ function toast(t){ const e=$('#toast'); e.textContent=t; e.classList.add('show')
 document.querySelector('.top').addEventListener('click',e=>{ const b=e.target.closest('[data-tab]'); if(b){ tab = wide()&&b.dataset.tab==='settings'&&tab==='settings' ? 'brackets' : b.dataset.tab; render(); window.scrollTo(0,0); $('#pmain')?.scrollTo(0,0); } });   // in wide mode the header word toggles settings and the bracket
 $('#main').addEventListener('click',e=>{
   const dm=e.target.closest('[data-demo]'); if(dm){ demoControl(dm.dataset.demo); return; }
-  const evb=e.target.closest('[data-event]'); if(evb){ pickEvent(evb.dataset.event); return; }
   const zb=e.target.closest('[data-zoom]'); if(zb){ const bw=$('#main .bwrap'); if(bw){ const r=bw.getBoundingClientRect(); setZoom(bw,+bw.dataset.fit||1,r.left,r.top); bw.scrollTo(0,0); } return; }
   const bd=e.target.closest('[data-bdiv]'); if(bd){ S.bracketDiv=bd.dataset.bdiv; bracketFresh=true; save(); render(); loadFresh(); return; }
   const cp=e.target.closest('[data-copy]'); if(cp){ copyText(cp.dataset.copy); return; }
