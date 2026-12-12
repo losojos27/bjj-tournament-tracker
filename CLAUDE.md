@@ -238,8 +238,11 @@ bar doesn't stack against ours. Next up: a "nothing on the mats right now" line 
 live, live mat cards (a finished bout lingers on its mat card, dimmed with "X won · finish",
 until the mat's next bout starts or ~10 min pass, so a viewer who glanced away still sees who
 won; the demo audit found the card vanishing too fast; the header then reads "between bouts"
-rather than "nothing on the mats"; a followed fighter's loss showing there is fine by Lee), a "following" section (one card per followed fighter with a
-match today, or a neutral "no scheduled matches" card), then the queue of every unfought bout across both days in running order, minus
+rather than "nothing on the mats"; a followed fighter's loss showing there is fine by Lee), a "following" section (each followed fighter's next fight as the very same tile as up next,
+tinted, in time order; a fighter with no fight to show gets a tile with the name and one
+line, e.g. the neutral "no scheduled matches"; Lee, Dec 12: "the same as all the other
+tiles, just surfaced at the top and highlighted". The fight also stays in its place in the
+queue below), then the queue of every unfought bout across both days in running order, minus
 the ones on the mats; bouts whose names are both unknown collapse into one line. Brackets: division chips (no heading repeating the division under them; Lee, Dec 11),
 one column per round with CSS connectors,
 opened with the last completed round fully in view at the left and the next round peeking in
@@ -269,8 +272,9 @@ does not give the real widths, and the CSP blocks `eval`, so drive it by clickin
 
 **Wide layout (desktop / tablet landscape, ≥ 1000px; `html.wide`, set by `render()` from
 `wide()`).** Built Sept 21 from a mock Lee picked: the bracket fills the left, and one column
-on the right (`.pane.rail`, 320px, 350px from 1200px) scrolls on its own with on the mats, up
-next, then following last (`renderNext({followLast:true})`). No tabs: "settings" is a word in
+on the right (`.pane.rail`, 320px, 350px from 1200px) scrolls on its own with on the mats, following,
+then up next, the same order as the phone (Lee, Dec 12; following sat last in the column
+from Sept 21 until then). No tabs: "settings" is a word in
 the header (`.hlink`) that swaps the bracket pane for settings and back (it reads "bracket"
 while settings is open; a separate back button was added and dropped on Dec 11, Lee: the
 header word is enough). Both panes sit under
@@ -280,8 +284,7 @@ which redraws only the column while settings is open in wide mode (`quiet()` sti
 whole page on a phone). The column's type is set to the bracket boxes' scale (names .94rem,
 meta .76rem) by overriding the `--fs-*` tokens on `.pane.rail .pane-in`, per Lee: the phone
 scale beside the bracket looked oversized. A `matchMedia` change listener re-renders when a
-tablet rotates. Lee's read on following in the column: keep it, at the bottom; drop it if it
-isn't earning the space. The mock that settled left-vs-right and the type scale:
+tablet rotates. The mock that settled left-vs-right and the type scale:
 https://claude.ai/artifact/FMqBZEdRhEeHnuLd8R29do (research summary: right rail for
 secondary content, bracket reads left-to-right from the left edge). Open question: whether narrower
 bracket columns (~220px) are wanted on a laptop, where a four-round men's bracket still scrolls
