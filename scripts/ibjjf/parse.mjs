@@ -5,7 +5,10 @@
 const un = s => String(s ?? '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
 const ROUNDS = ['F', 'SF', 'QF', 'R16', 'R32', 'R64', 'R128'];   // counted back from the final
 const lvl = pos => pos >= 15 ? 3 : pos >= 13 ? 2 : pos >= 9 ? 1 : 0;           // depth inside one 16-slot bracket
-const base = [1, 9, 13, 15];
+// Positions in bracket order, top to bottom, per depth. IBJJF's position numbers are NOT in that order: 9 is fed
+// by 1 and 2, but 10 by 3 and 4 sits third, and 11 (fed by 5 and 6) second; 13 is fed by 9 and 11, 14 by 10 and 12.
+// Surveyed on all 402 divisions of No-Gi Worlds 2026 against the page's own running match number (class `match-N`).
+const order = [[1, 2, 5, 6, 3, 4, 7, 8], [9, 11, 10, 12], [13, 14], [15]];
 
 // the schedule page: every division with its bracket id and each day's estimated start
 export function parseSchedule(html) {
@@ -94,8 +97,8 @@ export function parseBracket(html, ctx) {
   const minPos = b => Math.min(...[...cards.values()].filter(c => c.b === b).map(c => c.pos));
   const subLvl0 = lvl(minPos(1));                         // a small division starts above the first round
   const rounds = [];
-  for (let l = subLvl0; l <= 3; l++) { const per = 8 >> l, bouts = []; for (let s = 1; s <= subs; s++) for (let k = 0; k < per; k++) bouts.push(cards.get(`${s}-${base[l] + k}`) || null); rounds.push(bouts); }
-  if (finals) for (let l = lvl(minPos(finals)); l <= 3; l++) { const per = 8 >> l, bouts = []; for (let k = 0; k < per; k++) bouts.push(cards.get(`${finals}-${base[l] + k}`) || null); rounds.push(bouts); }
+  for (let l = subLvl0; l <= 3; l++) { const per = 8 >> l, bouts = []; for (let s = 1; s <= subs; s++) for (let k = 0; k < per; k++) bouts.push(cards.get(`${s}-${order[l][k]}`) || null); rounds.push(bouts); }
+  if (finals) for (let l = lvl(minPos(finals)); l <= 3; l++) { const per = 8 >> l, bouts = []; for (let k = 0; k < per; k++) bouts.push(cards.get(`${finals}-${order[l][k]}`) || null); rounds.push(bouts); }
   const day = iso => iso ? iso.slice(0, 10) : 'x';
   const bout = c => {
     if (!c) return { n: null, a: null, b: null, w: null, decided: true, bye: true, result: null, winType: null, mat: null, at: null, video: null };

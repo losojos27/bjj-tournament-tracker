@@ -24,6 +24,7 @@ async function get(p) {
 }
 const title = s => s.split('/').map(x => x.trim()).map(x => /^[A-Z]+$/.test(x) ? x[0] + x.slice(1).toLowerCase() : x).join(' ');   // "Adult / Male / BLUE / Rooster" -> "Adult Male Blue Rooster"
 
+const LAYOUT = 2;   // bump when parse.mjs changes how a stored division is laid out (2: boxes in bracket order, Dec 12)
 let prev = null; try { prev = JSON.parse(fs.readFileSync(OUT, 'utf8')); } catch (e) {}
 const prevById = new Map((prev?.divs || []).map(d => [d.id, d]));
 const schedHtml = await get('schedule');
@@ -34,7 +35,7 @@ const todo = cats.map((c, i) => [c, i]);
 await Promise.all(Array.from({ length: 4 }, async () => {
   for (let job; (job = todo.shift());) {
     const [c, i] = job, id = 'c' + c.id, old = prevById.get(id);
-    if (old && old.done && !full) { divs[i] = old; continue; }
+    if (old && old.done && old.o === LAYOUT && !full) { divs[i] = old; continue; }   // a finished division stored under an older box order is read once more
     try {
       const html = await get(`categories/${c.id}`); if (!isWholePage(html)) throw new Error('page cut short');
       const b = parseBracket(html, { year, utcOffset: ev.utcOffset }); fetched++;
@@ -42,7 +43,7 @@ await Promise.all(Array.from({ length: 4 }, async () => {
       // a division never loses rounds or fights mid-event: a smaller outline than last time is a bad read, not news
       if (old && shapeOf(b.rounds) !== shapeOf(old.rounds) && b.rounds.reduce((n, r) => n + r.bouts.length, 0) < old.rounds.reduce((n, r) => n + r.bouts.length, 0)) throw new Error(`outline shrank from ${shapeOf(old.rounds)} to ${shapeOf(b.rounds)}`);
       const parts = c.name.split('/').map(x => x.trim());
-      divs[i] = { id, name: title(c.name), sex: /female/i.test(parts[1] || '') ? 'w' : 'm', kind: 'ibjjf', size: b.size, done: b.done, rounds: b.rounds, third: null };
+      divs[i] = { id, name: title(c.name), sex: /female/i.test(parts[1] || '') ? 'w' : 'm', kind: 'ibjjf', size: b.size, done: b.done, o: LAYOUT, rounds: b.rounds, third: null };
     } catch (e) { failed++; divs[i] = old || null; console.error(`division ${c.id}: ${e.message}`); }
   }
 }));

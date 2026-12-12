@@ -25,8 +25,13 @@ every response carries `access-control-allow-origin: *`, so a browser can read i
 - Times are the venue's local time with no zone in the markup.
 
 Bracket layout (surveyed across all 402 divisions): each match card has
-`id='match-<bracket>-<pos>'`, `pos` being a place in a 16-slot tree (1-8, 9-12, 13-14, 15; 9 is
-fed by 1 and 2, and so on). A division of up to 16 is one bracket and uses only the top
+`id='match-<bracket>-<pos>'`, `pos` being a place in a 16-slot tree (1-8, 9-12, 13-14, 15). The numbers are not top to
+bottom: 9 is fed by 1 and 2, 10 by 3 and 4, 11 by 5 and 6, 12 by 7 and 8, but 13 is fed by 9
+and 11 and 14 by 10 and 12, so bracket order is 1,2,5,6,3,4,7,8 then 9,11,10,12. The card's
+class `match-N` is the page's own running number in bracket order (1-16, 17-24, 25-28, 29-30,
+31 in a division of 32) and agrees with that on all 402 divisions. Until Dec 12 the parser
+took the positions in numeric order, which put a quarter of the names in boxes their feeding
+fights did not lead to (728 of 4,665 on Dec 12). A division of up to 16 is one bracket and uses only the top
 positions it needs (a 3- or 4-person division is 13, 14, 15). A bigger one is 2, 4 or 8 full
 brackets ("Bracket 1/8"…) plus a last "Finals" bracket with that many slots. Three-person
 divisions are common (86 of 402): the loser of the first fight meets the top seed. A bye card

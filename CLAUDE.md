@@ -47,7 +47,7 @@ node scripts/queue-test.js       # schedule engine on its own small fixture (Flo
 scripts/sync-loop-test.sh        # the sync loop against a local bare repo with a competing push mid-loop
 node scripts/sim/test.mjs        # the competition simulator: timeline, both fake feeds, the HTTP server (114 checks)
 node scripts/card/test.mjs       # the fight-card projection and both card syncs' parsers (35 checks)
-node scripts/ibjjf/test.mjs      # the bjjcompsystem.com parsers, on hand-written markup (27 checks)
+node scripts/ibjjf/test.mjs      # the bjjcompsystem.com parsers, on hand-written markup (28 checks)
 node scripts/ibjjf/sync.mjs      # IBJJF brackets -> data/nogiworlds2026/results.json (--full re-reads finished divisions)
 gh workflow run ibjjf-sync.yml   # loop that sync on GitHub for ~5.5 hours
 node scripts/card/acbjj-sync.mjs # ACBJJ's card page -> data/acbjj23/card.json
@@ -128,7 +128,11 @@ is no `third` (IBJJF gives two bronzes) and no finish method. `streams` maps a m
 its FloGrappling live-stream link, read once from the order-of-fights pages (mats 1-22 had one
 at No-Gi Worlds, 23 and 24 none). `classes` holds each division's weight limit and each age
 division's year of birth, read once from ibjjf.com (the event's `page` in its record and
-`/events/<id>/athletes-list-by-divisions`), not from the bracket site. A pass skips divisions
+`/events/<id>/athletes-list-by-divisions`), not from the bracket site. A division's boxes are stored in bracket order, which is not the
+order of IBJJF's position numbers (`order` in `parse.mjs`; `docs/ibjjf-data-sources.md`);
+each stored division carries `o`, the layout version it was parsed under (`LAYOUT` in
+`sync.mjs`: bump it when the parser changes what is stored, and finished divisions are read
+once more). A pass skips divisions
 already `done`; all 402 take about 20 seconds. An unchanged result is rewritten every 10
 minutes as a heartbeat. `ibjjf-sync.yml` loops it through `scripts/sync-loop.sh`. The results
 file is about 1.5 MB (170 KB gzipped) and the page polls it every 2 minutes.

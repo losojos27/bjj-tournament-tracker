@@ -31,8 +31,8 @@ ok(three.rounds[1].bouts[0].aWait === 'Winner of Fight 36, Mat 22' && three.size
 // eight slots with a bye, a decided fight, and a finished division
 const eight = parseBracket(page(['Adult', 'Female', 'BLACK', 'Light'], [
   match(1, 9, [1, 5, 'Fri 12/11 at 09:30 AM'], comp(1, 'A', 'X'), comp(8, 'H', 'Y', true)),
-  match(1, 10, null, comp(4, 'D', 'X'), bye()),
-  match(1, 11, [2, 5, 'Fri 12/11 at 09:40 AM'], comp(3, 'C', 'X', true), comp(6, 'F', 'Y')),
+  match(1, 11, null, comp(4, 'D', 'X'), bye()),   // 11 is the second box down, 10 the third: IBJJF's numbers are not top to bottom
+  match(1, 10, [2, 5, 'Fri 12/11 at 09:40 AM'], comp(3, 'C', 'X', true), comp(6, 'F', 'Y')),
   match(1, 12, [1, 6, 'Fri 12/11 at 09:30 AM'], comp(7, 'G', 'X', true), comp(2, 'B', 'Y', true)),
   match(1, 13, [3, 5, 'Fri 12/11 at 10:00 AM'], comp(1, 'A', 'X'), comp(4, 'D', 'X')),
   match(1, 14, null, comp(6, 'F', 'Y'), bye()),
@@ -52,6 +52,8 @@ const sub = b => Array.from({ length: 15 }, (_, i) => match(b, i + 1, [i + 1, b,
 const big = parseBracket(page(['Adult', 'Male', 'BLUE', 'Middle'], [...sub(1), ...sub(2), ...sub(3), ...sub(4), match(5, 13, [20, 1, 'Sat 12/12 at 09:30 AM'], wait('Winner of Fight 15, Mat 1'), wait('Winner of Fight 15, Mat 2')), match(5, 14, [20, 2, 'Sat 12/12 at 09:30 AM'], wait('x'), wait('y')), match(5, 15, [30, 1, 'Sat 12/12 at 11:30 AM'], wait('x'), wait('y'))]), ctx);
 ok(big.rounds.map(r => r.name + r.bouts.length).join() === 'R6432,R3216,R168,QF4,SF2,F1', 'four brackets of 16: round of 64 down to the final');
 ok(big.rounds[3].bouts[2].a.name === 'P3-14a' && big.rounds[0].bouts[8].a.name === 'P2-0a', 'each bracket\'s last fight is a quarterfinal, in bracket order');
+// box order inside a bracket: 1,2,5,6,3,4,7,8 then 9,11,10,12 (so the fights feeding box m are 2m and 2m+1)
+ok(big.rounds[0].bouts.slice(0, 8).map(b => b.no).join() === '1,2,5,6,3,4,7,8' && big.rounds[1].bouts.slice(0, 4).map(b => b.no).join() === '9,11,10,12', 'boxes are in bracket order, not in the order of IBJJF\'s position numbers');
 ok(parseBracket('<html>nothing here</html>', ctx) === null, 'a page with no matches parses to nothing');
 // stream links: one per mat column; tracking parameters dropped; a mat without a link, or with a link elsewhere, has none
 ok(parseDayIds("<div class='panel-collapse collapse' id='day7'></div><div id='day8'></div><a href='#day7'>").join() === '7,8', 'day ids from the schedule page');
