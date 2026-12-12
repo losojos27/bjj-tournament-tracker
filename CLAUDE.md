@@ -133,8 +133,10 @@ order of IBJJF's position numbers (`order` in `parse.mjs`; `docs/ibjjf-data-sour
 each stored division carries `o`, the layout version it was parsed under (`LAYOUT` in
 `sync.mjs`: bump it when the parser changes what is stored, and finished divisions are read
 once more). A pass skips divisions
-already `done`; all 402 take about 20 seconds. An unchanged result is rewritten every 10
-minutes as a heartbeat. `ibjjf-sync.yml` loops it through `scripts/sync-loop.sh`. The results
+already `done`; all 402 take about 20 seconds. An unchanged result is rewritten once it is 8.5
+minutes old (every second pass) as a heartbeat. A pass where more than a fifth of the
+division reads fail keeps the file's old time and exits non-zero, and a schedule page that
+is cut short or lists under 90% of the divisions on file leaves the file alone. `ibjjf-sync.yml` loops it through `scripts/sync-loop.sh`. The results
 file is about 1.5 MB (170 KB gzipped) and the page polls it every 2 minutes.
 
 *The schedule in the page.* `queue()` hands off to `sourceQueue()`: every fight still to run

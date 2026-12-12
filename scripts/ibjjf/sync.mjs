@@ -30,6 +30,8 @@ const prevById = new Map((prev?.divs || []).map(d => [d.id, d]));
 const schedHtml = await get('schedule');
 const cats = parseSchedule(schedHtml);
 if (!cats.length) { console.error('the schedule page listed no divisions; leaving the file alone'); process.exit(1); }
+// the schedule page decides which divisions exist, so a page cut short would make the rest vanish from the file
+if (!isWholePage(schedHtml) || prev?.divs?.length && cats.length < 0.9 * prev.divs.length) { console.error(`the schedule page looks cut short (${cats.length} divisions, ${prev?.divs?.length ?? 0} on file); leaving the file alone`); process.exit(1); }
 const year = ev.days[0].slice(0, 4), divs = new Array(cats.length); let fetched = 0, failed = 0;
 const todo = cats.map((c, i) => [c, i]);
 await Promise.all(Array.from({ length: 4 }, async () => {
@@ -68,10 +70,17 @@ if ((!classes || full) && ev.page) {
   } catch (e) { console.error('weights and ages: ' + e.message); }
 }
 const body = d => JSON.stringify([d.divs, d.streams || null, d.classes || null]);
-const out = { updated: new Date().toISOString(), event: { id: ev.id, source: 'ibjjf', tournament: ev.ibjjf }, mats: [], streams, classes, divs: list };
+// A pass that could not read most of what it tried is not a sync: it keeps the old time, so the page's "results N min
+// old" warning can fire, and it exits non-zero so the loop logs a warning.
+const sick = failed > Math.max(2, 0.2 * (fetched + failed));
+const out = { updated: sick && prev ? prev.updated : new Date().toISOString(), event: { id: ev.id, source: 'ibjjf', tournament: ev.ibjjf }, mats: [], streams, classes, divs: list };
 const bouts = list.reduce((n, d) => n + d.rounds.reduce((m, r) => m + r.bouts.filter(b => b.n).length, 0), 0);
 const decided = list.reduce((n, d) => n + d.rounds.reduce((m, r) => m + r.bouts.filter(b => b.n && b.decided).length, 0), 0);
 console.log(`${list.length} divisions (${fetched} read, ${failed} failed), ${decided}/${bouts} fights decided`);
-// unchanged: leave the file alone, except for a heartbeat every 10 minutes so the page can tell a quiet spell from a dead sync
-if (prev && body(prev) === body(out) && Date.now() - new Date(prev.updated).getTime() < 10 * 60000) { console.log('no change'); process.exit(0); }
+// unchanged: leave the file alone, except for a heartbeat so the page can tell a quiet spell from a dead sync. Passes
+// are about 4.6 minutes apart, so 8.5 lands on every second pass (9.2 min); 10 landed on every third (13.8 min), which
+// with the deploy and the page's poll crossed the page's 15-minute warning in a quiet spell.
+if (sick) console.error(`${failed} of ${fetched + failed} division reads failed; the file keeps its old time`);
+if (prev && body(prev) === body(out) && (sick || Date.now() - new Date(prev.updated).getTime() < 8.5 * 60000)) { console.log('no change'); process.exit(sick ? 1 : 0); }
 fs.mkdirSync(path.dirname(OUT), { recursive: true }); fs.writeFileSync(OUT, JSON.stringify(out));
+if (sick) process.exit(1);
