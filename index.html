@@ -347,13 +347,13 @@ function applyFresh(){   // after every load of the synced file: keep what we re
 async function loadFresh(){
   if(!IBJJF||!DATA||document.hidden) return;
   try{ ibjjfParse=ibjjfParse||await import('./scripts/ibjjf/parse.mjs');
-    const ctx={year:EV.days[0].slice(0,4), utcOffset:EV.utcOffset}; let ok=0;
-    await Promise.all(freshWanted().map(async d=>{ const at=Date.now();
+    const ctx={year:EV.days[0].slice(0,4), utcOffset:EV.utcOffset}; let ok=0, bad=0;
+    await Promise.all(freshWanted().map(async d=>{ try{ const at=Date.now();   /* one division failing must not discard the others */
       const r=await fetch(`https://www.bjjcompsystem.com/tournaments/${EV.ibjjf}/categories/${encodeURIComponent(String(d.id).replace(/^c/,''))}`); if(!r.ok) throw new Error('HTTP '+r.status);
       const html=await r.text(); if(!ibjjfParse.isWholePage(html)) return;   // cut short: keep what we have
       const b=ibjjfParse.parseBracket(html,ctx); if(!b||ibjjfParse.shapeOf(b.rounds)!==ibjjfParse.shapeOf(d.rounds)) return;   // a re-read may change results, names and times, never the bracket's outline
-      FRESH.set(d.id,{at,rounds:b.rounds,done:b.done}); ok++; }));
-    if(ok){ applyFresh(); freshAt=Date.now(); } freshErr=false;
+      FRESH.set(d.id,{at,rounds:b.rounds,done:b.done}); ok++; }catch(e){ bad++; } }));
+    if(ok){ applyFresh(); freshAt=Date.now(); } freshErr=bad>0&&!ok;
   }catch(e){ freshErr=true; }
   refresh();
 }
@@ -916,7 +916,7 @@ else {
   renderTitle(); loadState(); restoreSeen(); loadData(); loadLive();
   // refresh loops: results every 60 s, live mats every 15 s (3 s and 1.5 s in a simulation, which runs many times
   // faster than a real day); the settings tab is left alone while you type
-  const every=(fn,ms)=>{ const tick=()=>{ if(!quiet()) fn(); setTimeout(tick,ms); }; setTimeout(tick,ms); };
+  const every=(fn,ms)=>{ const tick=()=>{ fn(); setTimeout(tick,ms); };   /* always fetch: each load ends in refresh(), which holds the redraw while quiet(). Skipping the fetch froze the page for as long as a closed drop-down kept focus */ setTimeout(tick,ms); };
   every(loadData, SIMULATED?3000:IBJJF?120000:60000); every(loadLive, SIMULATED?1500:15000);
   if(IBJJF) every(loadFresh,30000);
   document.addEventListener('visibilitychange',()=>{ if(!document.hidden){ loadData(); loadLive(); loadFresh(); } });
