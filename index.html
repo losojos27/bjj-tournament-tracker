@@ -569,7 +569,7 @@ function renderNext(){
   const dayDone=!q.length && (IBJJF ? divs().length>0 : blocks().some(b=>allMatches(b).length) && blocks().every(b=>allMatches(b).every(mo=>mo.w!==null)));
   let h='';
   if(DEMO){ const c=demo.clock, sp=c?c.speed:simSpeed(); const opts=[...new Set([...DEMO_SPEEDS.list, sp])].sort((a,b)=>a-b);
-    h=`<div class="panel quiet demo-bar"><div>this is a demo: a replay of ${esc(EV.title)}, not a live event. two fighters are followed as an example; change them, or jump to a round, in settings.</div>
+    h=`<div class="panel quiet demo-bar"><div>this is a demo: a replay of ${esc(EV.title)}, not a live event. follow a fighter, or jump to a round, in settings.</div>
       <div class="demo-ctl"><button type="button" class="chip small" data-demo="pause">${c&&c.paused?'resume':'pause'}</button>
       <label for="demoSpeed">speed</label><select id="demoSpeed" class="field">${opts.map(x=>`<option value="${x}" ${x===sp?'selected':''}>×${x}${x===1?' (real time)':''}</option>`).join('')}</select></div></div>`; }
   h+=dayDone?'':IBJJF?`<div class="topline"><span class="note" style="margin:0">${q.length} fights to go · times are IBJJF’s estimates, shown in your time zone</span></div>`:`<div class="topline"><span class="note" style="margin:0">${matsInUse} mat${matsInUse===1?'':'s'}${floOrder?'':' (a guess)'} · times are estimates${DEMO?' · '+SOURCE.name:mode==='live'?' · following the live feed':mode==='break'?' · break until '+fmt(breakEnd()):''}${floOrder&&!DEMO?' · order from FloArena':''}</span></div>`;
