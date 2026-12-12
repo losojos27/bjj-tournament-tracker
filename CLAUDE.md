@@ -271,9 +271,9 @@ does not give the real widths, and the CSP blocks `eval`, so drive it by clickin
 `wide()`).** Built Sept 21 from a mock Lee picked: the bracket fills the left, and one column
 on the right (`.pane.rail`, 320px, 350px from 1200px) scrolls on its own with on the mats, up
 next, then following last (`renderNext({followLast:true})`). No tabs: "settings" is a word in
-the header (`.hlink`) that swaps the bracket pane for settings and back. The settings pane
-also opens with a "back to the bracket" button, because the header word turning into
-"bracket" was the only way back and Lee did not find it (Dec 11). Both panes sit under
+the header (`.hlink`) that swaps the bracket pane for settings and back (it reads "bracket"
+while settings is open; a separate back button was added and dropped on Dec 11, Lee: the
+header word is enough). Both panes sit under
 the sticky header at `100dvh − --hdr`, so the page itself never scrolls; each pane keeps its own
 scroll across redraws (`renderMainPane`/`renderRail`), and the polls go through `refresh()`,
 which redraws only the column while settings is open in wide mode (`quiet()` still freezes the
