@@ -19,9 +19,9 @@ the link. The repo name is deliberately generic because it will cover more than 
 - Claude artifact snapshot (no live feeds, results as of last republish):
   https://claude.ai/code/artifact/78d4a9a4-2636-4548-9de6-b03be85ae72e
 
-**Status (Dec 11, 2026):** the event picker and the IBJJF adapter were built on Dec 11, during
-No-Gi Worlds (Dec 10–12), and are live. `ibjjf-sync.yml` has a cron pinned to Dec 12–13 UTC:
-**remove that schedule once the event is over** (the dates recur every year). The FloArena sync
+**Status (Dec 12, 2026):** the event picker and the IBJJF adapter were built on Dec 11, during
+No-Gi Worlds (Dec 10–12), and are live. `ibjjf-sync.yml` still has a cron pinned to Dec 12–13
+UTC; removing it is the first item under "Next". The FloArena sync
 cron is still commented out and `card-sync.yml` is manual-only; re-enable the cron in `sync.yml`
 before the next Flo event. What is left of the selector work is under "Next" at the end. Use
 the simulator (`node scripts/sim/server.mjs`, "Simulator" under Architecture) before and after
@@ -57,7 +57,7 @@ node scripts/card/record.mjs '7=<winner name>'  # record a winner read off Smoot
 node scripts/sim/server.mjs      # run a simulated ADCC: tracker at http://localhost:8766/?sim, controls at /sim/
                                  #   --speed 20 --from SF --sync 300 --port 8766 --host 0.0.0.0 (phone on the same wifi)
 python3 -m http.server 8000      # serve locally; open http://localhost:8000 (file:// breaks fetch and fonts)
-node --check <(sed -n '/<script id="app">/,/<\/script>/p' index.html | sed '1d;$d')   # syntax-check the app script
+node --check <(cat events.js; sed -n '/<script id="app">/,/<\/script>/p' index.html | sed '1d;$d')   # syntax-check events.js + the app script
 scripts/build-artifact.sh        # index.html -> dist/artifact.html for the artifact host
 terraform -chdir=infra plan      # AWS side (profile personal_terraform); should say "No changes" between infra work
 gh workflow run sync.yml         # trigger a sync on GitHub now
@@ -84,6 +84,11 @@ Browser checks: serve the repo (`python3 -m http.server 8000`), open `http://loc
 `data/acbjj23/` files), and use the Chrome tools; the wide layout kicks in at ≥ 1000px
 and the phone path can be forced from the console with
 `window.matchMedia=q=>({matches:false,addEventListener(){}}); render()`.
+That override does not give real phone widths. For anything a phone will show, open
+`http://localhost:8000/field-manual-theme/demo.html`, replace its body with a 390x800 iframe
+of the page, and drive it by clicking or dispatching events on `iframe.contentDocument` (the
+app's own CSP forbids framing itself from itself and blocks `eval`). The demo shares ADCC's
+saved settings on that origin, so put back any follow list a check typed in.
 
 Deploy is `git push` to `main`; GitHub Pages redeploys in about a minute at the custom domain.
 The artifact snapshot (v32) predates the demo, the SEEN memory and the wide layout; if it is
@@ -110,72 +115,85 @@ order), `starts`, `mats`, `gap3` (minutes before 3rd place; absent means no such
 the bracket page redirects there, it is never remembered as the picked event, and
 `acbjj23/index.html` loads `../events.js` for the same picker.
 
-**IBJJF events (`scripts/ibjjf/`, Dec 11).** `sync.mjs` reads bjjcompsystem.com's schedule
-page and one page per division (`parse.mjs`, pure; page layout in `docs/ibjjf-data-sources.md`)
-and writes the Flo `results.json` shape with additions: every bout has `mat`, `at` (ISO in the
-venue's zone, from `utcOffset` in the record) and `no` (the fight number people see); `n` is
-`<date>/<mat>/<no>` because fight numbers repeat across mats; a bye is `bye:true`, decided for
-whoever has it; an unfilled slot carries the site's own wording in `aWait`/`bWait`; a division
-has `done`. There is no `third` (IBJJF gives two bronzes) and no finish method. `streams`
-maps a mat number to its FloGrappling live-stream link, read once from the order-of-fights
-pages (mats 1-22 had one at No-Gi Worlds, 23 and 24 none); a bracket box's time links to its
-mat's stream, through the same `safeVideo()` check as ADCC's video links. That is a live
-stream, not a replay of the fight. `classes` holds
-each division's weight limit and each age division's year of birth, read once from ibjjf.com
-(the event's `page` in its record and `/events/<id>/athletes-list-by-divisions`), not from the
-bracket site; `classLine()` turns them into "age 18+ · 79.5 kg / 175.6 lb": the class's own limit in both
-units, the way IBJJF and FloGrappling's guide list a class, not a range (Lee, Dec 11); the top
-class reads "no maximum". IBJJF sets its limits in kilograms and shows this event's in its
-own rounded pounds, so never convert the pounds back with decimals: every limit is a
-half-kilo figure and the page shows the one each pound figure stands for. That mapping
-matches FloGrappling's guide to IBJJF's no-gi classes (men 55.5 to 97.5 kg, women 46.5 to
-76.5 kg; https://www.flograppling.com/articles/10779165-ibjjf-weight-classes-guide) (a class's lower bound is the
-limit of the class below; the top class reads "over 215 lb"; no year of birth on screen).
-It is a small line under the bracket, where Lee put it on Dec 11 after rejecting it between
-the drop-downs and the bracket, inside the drop-downs' labels, and above the drop-downs. Nothing, neither that nor "times are estimates",
-may sit between the selector row and the round headings (Lee, Dec 11). An IBJJF fight number is a place in one mat's running
-order, so it is shown beside the mat ("mat 4 · fight 13"), never alone as `#13` (Lee, Dec 11). A pass skips
-divisions already `done`; all 402 take about 20 seconds. An unchanged result is rewritten
-every 10 minutes as a heartbeat. `ibjjf-sync.yml` loops it through `scripts/sync-loop.sh`.
-In the page, `queue()` hands off to `sourceQueue()`: every fight still to run at the source's
-time and mat, nothing projected, no intermission rule. `slot()` shows `aWait`/`bWait`
-("winner of mat 22 fight 36") instead of propagating names. There is no live mat feed
-(`liveState` `'none'`), so no mat cards. Because the synced file is minutes behind and some
-fights last one (Lee, Dec 11: five minutes "is not acceptable"), the browser also reads
-bjjcompsystem.com itself (`loadFresh()`, every 30 s, tab visible): the division on screen and
-the followed fighters' unfinished divisions, at most eight, parsed with the sync's own
-`parse.mjs` and laid over the synced data (`FRESH`, `applyFresh()`) until a newer synced file
-arrives. A direct read is accepted only if the page is whole (`isWholePage()`) and its outline
-(`shapeOf()`: round names and fight counts) equals the synced division's: on Dec 11, minutes
-after this shipped, Lee's phone showed a final reading "bye / bye" in a bracket of the wrong
-shape while the synced file was clean, which is what a page cut short parses into (missing
-cards read as byes). The sync applies the same two checks. IBJJF caches those pages for 60 s (`cache-control: max-age=60`), so a followed
-fighter's result is at most about 90 s old; every other fight still waits for the sync. The
-status line reads "read just now · synced 5:24 pm" (the synced part is dropped on a phone). An undecided fight more than an hour past its time drops out of up next unless a
-followed fighter is in it (the site leaves fights that never ran undecided). With more than 24
-divisions (`MANY_DIVS`) the row of division buttons is replaced by four drop-downs, age,
-gender, belt and weight, the way IBJJF names a division (Lee, Dec 11: buttons don't work for
-402, and a search box was tried first and rejected). The parts come from the division's name
-(`divParts()`); not every combination exists, so a change keeps as many of the other three
-as it can, age first (`pickByPart()`). There are no division buttons at all on such an
-event, not even for followed fighters' divisions (tried, and Lee rejected them, Dec 11). A division of more than 16 gets a fifth drop-down, the way IBJJF splits it:
-"bracket 1/2", "bracket 2/2" (each a 16-slot bracket, four rounds), "finals" (the rounds
-after them) and "all brackets" (the whole tree). `partCols()` slices the flat `rounds` for
-the choice; it opens on the bracket holding a followed fighter's next fight, else bracket 1,
-else the finals once the brackets are done (`defaultPart()`); the choice is not saved.
-Lee's rule for a new event (Dec 11): the ADCC page is the spec, "exactly the same, just
-different tournaments and fighters"; the only differences allowed are where the source has no
-such data, each one told to him up front and filled with the nearest thing the source has.
-So: where ADCC shows a flag, a club event shows a small dot (the flags worked as bullets that
-separate the two fighters; Lee, Dec 11) and the full team name in small type under the
-fighter's name (`teamHtml()`; boxes, up-next rows, follow cards), which
-Lee chose on Dec 11 after trying the name on the right and then initials on the left. That adds
-two lines per bracket box, so `html.club` raises `--pitch` to 128px (boxes there are ~112px).
-Where ADCC
-shows how a bout was won, a finished IBJJF box shows when and where it ran. A follow entry
-matches a club name. Division buttons carry no medal on any event (Lee, Dec 11: "cheesy"). Follow matching
-ignores accents everywhere (`fold()`). `fmt()` puts the weekday on a time that isn't today.
-The results file is about 1.5 MB (170 KB gzipped) and the page polls it every 2 minutes.
+**IBJJF events (`scripts/ibjjf/`, Dec 11).** Five parts: the sync, the page's schedule, the
+direct read, the division picker, and what is shown differently from ADCC.
+
+*The sync.* `sync.mjs` reads bjjcompsystem.com's schedule page and one page per division
+(`parse.mjs`, pure; page layout in `docs/ibjjf-data-sources.md`) and writes the Flo
+`results.json` shape with additions: every bout has `mat`, `at` (ISO in the venue's zone, from
+`utcOffset` in the record) and `no` (the fight number people see); `n` is `<date>/<mat>/<no>`
+because fight numbers repeat across mats; a bye is `bye:true`, decided for whoever has it; an
+unfilled slot carries the site's own wording in `aWait`/`bWait`; a division has `done`. There
+is no `third` (IBJJF gives two bronzes) and no finish method. `streams` maps a mat number to
+its FloGrappling live-stream link, read once from the order-of-fights pages (mats 1-22 had one
+at No-Gi Worlds, 23 and 24 none). `classes` holds each division's weight limit and each age
+division's year of birth, read once from ibjjf.com (the event's `page` in its record and
+`/events/<id>/athletes-list-by-divisions`), not from the bracket site. A pass skips divisions
+already `done`; all 402 take about 20 seconds. An unchanged result is rewritten every 10
+minutes as a heartbeat. `ibjjf-sync.yml` loops it through `scripts/sync-loop.sh`. The results
+file is about 1.5 MB (170 KB gzipped) and the page polls it every 2 minutes.
+
+*The schedule in the page.* `queue()` hands off to `sourceQueue()`: every fight still to run
+at the source's time and mat, nothing projected, no intermission rule. `slot()` shows
+`aWait`/`bWait` ("winner of mat 22 fight 36") instead of propagating names. There is no live
+mat feed (`liveState` `'none'`), so no mat cards. An undecided fight more than an hour past
+its time drops out of up next unless a followed fighter is in it (the site leaves fights that
+never ran undecided).
+
+*The direct read.* The synced file is minutes behind and some fights last one (Lee, Dec 11:
+five minutes "is not acceptable"), so the browser also reads bjjcompsystem.com itself
+(`loadFresh()`, every 30 s, tab visible): the division on screen and the followed fighters'
+unfinished divisions, at most eight, parsed with the sync's own `parse.mjs` and laid over the
+synced data (`FRESH`, `applyFresh()`) until a newer synced file arrives. A direct read is
+accepted only if the page is whole (`isWholePage()`) and its outline (`shapeOf()`: round names
+and fight counts) equals the synced division's: on Dec 11, minutes after this shipped, Lee's
+phone showed a final reading "bye / bye" in a bracket of the wrong shape while the synced file
+was clean, which is what a page cut short parses into (missing cards read as byes). The sync
+applies the same two checks. IBJJF caches those pages for 60 s (`cache-control: max-age=60`),
+so a followed fighter's result is at most about 90 s old (from the headers, not measured);
+every other fight still waits for the sync. The status line reads "read just now · synced
+5:24 pm" (the synced part is dropped on a phone).
+
+*The division picker.* With more than 24 divisions (`MANY_DIVS`) the row of division buttons
+is replaced by four drop-downs, age, gender, belt and weight, the way IBJJF names a division
+(Lee, Dec 11: buttons don't work for 402, and a search box was tried first and rejected). The
+parts come from the division's name (`divParts()`); not every combination exists, so a change
+keeps as many of the other three as it can, age first (`pickByPart()`). There are no division
+buttons at all on such an event, not even for followed fighters' divisions (tried, and Lee
+rejected them, Dec 11). A division of more than 16 gets a fifth drop-down, the way IBJJF
+splits it: "bracket 1/2", "bracket 2/2" (each a 16-slot bracket, four rounds), "finals" (the
+rounds after them) and "all brackets" (the whole tree). `partCols()` slices the flat `rounds`
+for the choice; it opens on the bracket holding a followed fighter's next fight, else bracket
+1, else the finals once the brackets are done (`defaultPart()`); the choice is not saved.
+
+*What is shown differently from ADCC.* Lee's rule for a new event (Dec 11): the ADCC page is
+the spec, "exactly the same, just different tournaments and fighters"; the only differences
+allowed are where the source has no such data, each one told to him up front and filled with
+the nearest thing the source has. So:
+- Where ADCC shows a flag, a club event shows a small dot (the flags worked as bullets that
+  separate the two fighters) and the full team name in small type under the fighter's name
+  (`teamHtml()`; bracket boxes and up-next tiles), which Lee chose after trying the name on
+  the right and then initials on the left. That adds two lines per bracket box, so `html.club`
+  raises `--pitch` to 128px (boxes there are ~112px). A follow entry matches a club name.
+- Where ADCC shows how a bout was won, a finished IBJJF box shows when and where it ran, and
+  that time links to the mat's live stream through the same `safeVideo()` check as ADCC's
+  video links. It is a live stream, not a replay of the fight.
+- A fight number is a place in one mat's running order, so it is shown beside the mat
+  ("mat 4 · fight 13"), never alone as `#13`.
+- `classLine()` puts "age 18+ · 79.5 kg / 175.6 lb" in a small line under the bracket: the
+  class's own limit in both units, the way IBJJF and FloGrappling's guide list a class, not a
+  range; the top class reads "no maximum"; no year of birth on screen. IBJJF sets its limits
+  in kilograms and shows this event's in its own rounded pounds, so never convert the pounds
+  back with decimals: every limit is a half-kilo figure and the page shows the one each pound
+  figure stands for (men 55.5 to 97.5 kg, women 46.5 to 76.5 kg, matching
+  https://www.flograppling.com/articles/10779165-ibjjf-weight-classes-guide). Lee rejected the
+  line between the drop-downs and the bracket, inside the drop-downs' labels, and above the
+  drop-downs: nothing, neither that nor "times are estimates", may sit between the selector
+  row and the bracket.
+
+On every event (Dec 11): division buttons carry no medal (Lee: "cheesy"), follow matching
+ignores accents (`fold()`), and `fmt()` puts the weekday on a time that isn't today (never a
+date, however old).
 
 Three layers, all read-only:
 
@@ -266,9 +284,8 @@ shows the bracket at full size and, on a fresh open, scrolls sideways to the las
 round and down to a followed fighter's box in that round or the next, else that round's
 first box. Pinch zoom has not been exercised on a real touch screen (the test browser has
 only a mouse).
-**Check phone changes in a real 390px viewport**: load the page in a 390x800 iframe from a
-same-origin page (`field-manual-theme/demo.html`, replace its body); the `matchMedia` override
-does not give the real widths, and the CSP blocks `eval`, so drive it by clicking.
+**Check phone changes in a real 390px viewport** (the recipe is under Commands, "Browser
+checks").
 
 **Wide layout (desktop / tablet landscape, ≥ 1000px; `html.wide`, set by `render()` from
 `wide()`).** Built Sept 21 from a mock Lee picked: the bracket fills the left, and one column
@@ -378,7 +395,7 @@ Names in FloArena differ from Flo's published brackets ("Belal Etiabari", "Franc
 FloArena is the source of truth. Seeds are unique within a division; match on seed, not name.
 `team` is the country at ADCC; the `ISO` map in `index.html` turns it into a flag emoji. An
 unknown country renders an empty `.flag` span on purpose, so seeds and names stay aligned. The
-follow list matches a fighter's name or their country (`isFollow`, and the follow-card `hit()`
+follow list matches a fighter's name or their country (`isFollow`, and the `hit()` in `renderNext()`
 that mirrors it): "Poland" follows every Polish athlete.
 
 ## Event facts (ADCC 2026)
@@ -401,7 +418,8 @@ only the kit's tokens. Read `field-manual-theme/README.md` before touching styli
 the look depends on" are binding:
 
 - Fighter names are deliberately small on every event (Lee, Dec 11): `--fs-name` .88rem in rows
-  and mat cards, .84rem in bracket boxes and the wide column, 1.2rem on follow-card titles.
+  and mat cards, .84rem in bracket boxes and the wide column. The following section uses the same tiles,
+  so it has no type size of its own.
   A box's header line is .7rem on every event. Type sizes must stay identical across events.
 - An up-next row is stacked, not two columns (Lee, Dec 11, settled over several rounds): a
   small line with the time in bold, then mat and fight number (IBJJF); the two fighters at
@@ -438,7 +456,7 @@ the look depends on" are binding:
 - Light/dark/auto are three chips in Settings (key `bjjTracker.theme`) that drive the kit's
   `AppTheme.cycle()`. The head bootstrap line must stay before the stylesheet link.
 - Bracket connectors are the one load-bearing edge (`--hairline-strong`). Box height must stay
-  under `--pitch` (92px); `.bx` overrides the kit's 1.6 line-height for that reason. Columns are
+  under `--pitch` (92px; 128px on club events, set by `html.club`); `.bx` overrides the kit's 1.6 line-height for that reason. Columns are
   250px so a flag plus a long name fits.
 
 ## Audits
@@ -468,6 +486,13 @@ tabs and won't resize below ~360px; the agent forces a 390px layout width instea
   in a new tab; results are not prefixed with "won by"; the six projection boxes stay in
   Settings; unknown-name bouts collapse into one line; no seeds on screen; the follow colour is
   a tint, not a name colour.
+- Settled Dec 11–12 (details where each is described above): the stacked up-next tile; following
+  first, in that same tile, on every layout; no round names on bracket columns; no swipe hint;
+  no division buttons on a many-division event, four drop-downs plus the bracket part; the
+  class line under the bracket, a single limit in kg and lb; team names under fighter names
+  with a dot; no medals on buttons; on a phone the bracket opens shrunk to fit; the header
+  drop-down is the only event picker and it keeps the tab you were on; on desktop the header
+  word is the only way in and out of settings.
 
 ## Infrastructure (`infra/`, Sept 21)
 
@@ -500,7 +525,7 @@ The page's CSP, `SIM` gate and demo are hostname-agnostic, verified on the new o
   The cloud routine pushes as Lee with the repo cloned; its prompt limits it to three files.
 - Per-viewer state is browser storage only. localStorage: one `S` per event under the record's
   `store` key (`adcc26` for ADCC, `bjjTracker.s.<id>` for later events: follow list, mats,
-  day starts, slot minutes, `breakUntil`, bracket division, division search), `bjjTracker.event`
+  day starts, slot minutes, `breakUntil`, bracket division), `bjjTracker.event`
   (the picked event), `bjjTracker.theme`, and
   `bjjTracker.seen.<event guid>` (remembered live finishes, 12 h). sessionStorage:
   `bjjTracker.demo` (the demo clock) and `bjjTracker.tab` (the tab open when the picker
@@ -524,24 +549,25 @@ put IBJJF brackets back on ADCC's 92px rows and made their taller boxes overlap.
 - The Reset button uses a two-tap confirm because native `confirm()` is blocked in the
   artifact's sandboxed iframe.
 
-## Next (agreed Sept 13–15, after ADCC ended)
+## Next (order agreed Sept 13–15; brought up to date Dec 12)
 
-Working order: tournament selector → a day on ibjjf.com's data → the sync on Lambda. The
-deadline is the IBJJF Austin Open in January 2027, where Lee expects to share the page with
+The deadline is the IBJJF Austin Open in January 2027, where Lee expects to share the page with
 many parents. A WNO may happen before then, but it's one fight at a time and won't show the
-app's strengths.
+app's strengths. The tournament selector and the IBJJF adapter are built; what follows is what
+is left, in order, then the sync on Lambda.
 
-**1. Tournament selector: what is left.** The picker, the event list and the IBJJF adapter are
-done, and ADCC's constants and ACBJJ 23 are in `events.js` (Dec 11; "Events and the picker"
-and "IBJJF events" under Architecture). Still open:
-1. Run `/spectator-audit` on the IBJJF event; nothing about it has been audited or seen by Lee
-   on a phone. Open question from the build: whether a 1.5 MB results file is acceptable on arena wifi or should be split by day.
-2. For the Austin Open: add its record (tournament id from the event's page on ibjjf.com), set
+**1. After No-Gi Worlds, before Austin.**
+1. Remove the `schedule:` block from `.github/workflows/ibjjf-sync.yml` once No-Gi Worlds'
+   last fights are over (Dec 12, Las Vegas): the dates recur every year.
+2. Run `/spectator-audit` on the IBJJF event; it has never been audited (Lee used it on his
+   phone and desktop on Dec 11–12). Open question from the build: whether a 1.5 MB results
+   file is acceptable on arena wifi or should be split by day.
+3. For the Austin Open: add its record (tournament id from the event's page on ibjjf.com), set
    the cron dates in `ibjjf-sync.yml`, run the sync a day early. IBJJF events are then
    configuration only. Not yet known: how fast a result reaches a bracket page, and whether
    there is any usable "on the mat now" signal (the order-of-fights page lists only fights
    still to come, with moving estimates).
-3. Before the next Flo event: add its record (no `blocks`, so it runs on Flo's published
+4. Before the next Flo event: add its record (no `blocks`, so it runs on Flo's published
    order) and run the sync a day early.
 
 **2. Hosting for scale** (Lee, Sept 15). Serving is not the constraint (GitHub Pages is a CDN,
