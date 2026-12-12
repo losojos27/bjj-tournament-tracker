@@ -771,7 +771,7 @@ function renderSettings(){
   <div class="panel">
     <input class="field" id="follow" value="${esc(S.follow.join(', '))}" placeholder="names or ${teamWord}, comma separated" aria-label="following" autocomplete="off" autocapitalize="words">
     ${unmatchedFollows().map(f=>`<div class="note bad-note">no fighter or ${EV.team==='country'?'country':'team'} matches “${esc(f)}”</div>`).join('')}
-    <div class="note">partial names work. ${EV.team==='country'?'a country (USA, Poland) follows everyone from it.':'a team name follows everyone from it.'} followed fighters are highlighted everywhere and get a card at the top of next up while they’re still in it.</div>
+    <div class="note">partial names, full names and ${EV.team==='country'?'countries':'team names'}. each event keeps its own follow list.</div>
   </div>
   <h2 class="section-title">appearance</h2>
   <div class="panel">
