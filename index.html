@@ -253,7 +253,7 @@ let LIVE={};              // boutNumber -> live mat entry
 let liveState='off';      // 'ok' | 'bad' | 'off'
 let dataErr=null, lastLive=0;
 const wide=()=>!!(window.matchMedia&&window.matchMedia('(min-width:1000px)').matches);   // desktop/tablet: bracket + column, no tabs
-const quiet=()=>DATA&&((tab==='settings'&&!wide())||(document.activeElement&&(['demoSpeed','evpick'].includes(document.activeElement.id)||document.activeElement.dataset&&document.activeElement.dataset.dsel))); // don't re-render under the user's fingers: Settings (on a phone; wide mode refreshes only the column), or an open speed drop-down
+const quiet=()=>DATA&&DRAWN&&((tab==='settings'&&!wide())||(document.activeElement&&(['demoSpeed','evpick'].includes(document.activeElement.id)||document.activeElement.dataset&&document.activeElement.dataset.dsel))); // don't re-render under the user's fingers: Settings (on a phone; wide mode refreshes only the column), or an open speed drop-down
 function refresh(){ if(quiet()) renderStatus(); else if(wide()&&tab==='settings'&&$('#prail')){ renderStatus(); renderRail(); } else render(); }   // what the polls call
 
 const DEFAULT = {
@@ -267,6 +267,8 @@ const DEFAULT = {
 };
 let S = JSON.parse(JSON.stringify(DEFAULT));
 let tab='next';
+let DRAWN=false;   /* true once the data has been drawn: a page that opens on settings must not count as quiet before that */
+try{ const t=sessionStorage.getItem('bjjTracker.tab'); sessionStorage.removeItem('bjjTracker.tab'); if(['next','brackets','settings'].includes(t)) tab=t; }catch(e){}   // set by the event picker, used once
 
 // ---------- persistence (local to this browser) ----------
 const store = { get:k=>{ try{ return localStorage.getItem(k); }catch(e){ return null; } }, set:(k,v)=>{ try{ localStorage.setItem(k,v); }catch(e){} } };
@@ -852,6 +854,7 @@ function render(){
   const hl=$('.hlink'); if(hl) hl.textContent = tab==='settings'?'bracket':'settings';
   renderStatus();
   if(!DATA){ $('#main').innerHTML = dataErr ? `<div class="panel">couldn’t load the bracket (${esc(dataErr.message)}). retrying every minute.</div>` : `<div class="panel">loading bracket…</div>`; return; }
+  DRAWN=true;
   if(w){ renderDesk(); return; }
   // redraws (live poll) must not lose where the bracket or the chip row was scrolled to
   const [keepX,keepC,keepB]=bracketScroll($('#main')); bracketFresh=false;
@@ -894,7 +897,7 @@ $('#main').addEventListener('click',e=>{
     return; }
 });
 function pickEvent(id){ if(id===EV.id) return; const e=EVENTS.find(x=>x.id===id); if(!e) return; if(e.href){ location.href=e.href; return; }   // a card page isn't remembered: the bare link must always land on a bracket event
-  try{ localStorage.setItem('bjjTracker.event',id); }catch(e){} location.href='./?event='+encodeURIComponent(id); }
+  try{ localStorage.setItem('bjjTracker.event',id); sessionStorage.setItem('bjjTracker.tab',tab); }catch(e){} /* the new event opens on the tab you were on */ location.href='./?event='+encodeURIComponent(id); }
 function renderTitle(){ const t=$('#title'); if(!t) return; const narrow=!!(window.matchMedia&&window.matchMedia('(max-width:480px)').matches); /* a phone shows an event's short name, so the status beside it fits */ document.documentElement.classList.toggle('club',CLUB); document.title=`${EV.title} — ${EV.place}`;
   t.innerHTML = EVENTS.length>1&&!SIMULATED ? `<span class="pick"><select id="evpick" aria-label="event">${EVENTS.map(e=>`<option value="${esc(e.id)}" ${e.id===EV.id?'selected':''}>${esc(narrow&&e.short||e.title)}</option>`).join('')}</select></span> <span class="muted place${EV.title.length>12?' long':''}">${esc(EV.place)}</span>` : `${esc(EV.title)} <span class="muted">${esc(EV.place)}</span>`;
   const sel=$('#evpick'); if(sel&&sel.addEventListener) sel.addEventListener('change',()=>pickEvent(sel.value)); }

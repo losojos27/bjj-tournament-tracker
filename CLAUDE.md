@@ -500,7 +500,8 @@ The page's CSP, `SIM` gate and demo are hostname-agnostic, verified on the new o
   day starts, slot minutes, `breakUntil`, bracket division, division search), `bjjTracker.event`
   (the picked event), `bjjTracker.theme`, and
   `bjjTracker.seen.<event guid>` (remembered live finishes, 12 h). sessionStorage:
-  `bjjTracker.demo` (the demo clock).
+  `bjjTracker.demo` (the demo clock) and `bjjTracker.tab` (the tab open when the picker
+  changed events, read once so the new event opens on the same tab; Lee, Dec 12).
 - The `gh` token on Lee's Mac has the `workflow` scope (needed to push `sync.yml`); it is in the
   macOS keychain, never in the repo. Git history was scanned for secrets: none.
 
