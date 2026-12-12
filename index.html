@@ -74,6 +74,7 @@
   .row .rnd{font-size:.68rem;line-height:1.3;color:var(--text-muted);border-top:1px dotted var(--hairline-strong);margin:5px 0 1.3px;--inset:calc(var(--fs-name)*1.3125 + 5px);padding:4px 0 0 var(--inset)}   /* the tile's last line, under a rule: division · round, starting where the names above start (past the flag) */
   html.club .row .rnd{--inset:11px}   /* club events: under the team names (past the bullet) */
   .row.fol .rnd{color:var(--text-primary)}
+  .row .when b.due{color:var(--cue-warning)}   /* IBJJF: the time has passed and the source does not say whether the fight has started */
   .row .vs.solo{border-top:0;margin-top:0;padding-top:0}   /* a followed fighter with no fight to show: the name and one line */
   .row .vs{border-top:1px dotted var(--hairline-strong);margin-top:5px;padding-top:3px}   /* the same faint rule as between the fighters, under the heading lines */
   .row .when b{color:var(--text-primary);font-weight:650}
@@ -576,7 +577,7 @@ function renderNext(){
   const onMats=matCards(); h+=renderMats(onMats);
   const fl=S.follow.filter(Boolean);
   const cards=[]; const seen=new Set(); const tiles=new Set();   /* a followed fighter's next fight is the same tile as up next, tinted, at the top (Lee, Dec 12) */
-  const rowHtml=mo=>`<div class="panel row ${mo.onMat?'now':''} ${isFollow(mo.a)||isFollow(mo.b)?'fol':''}"><div class="when"><b>${mo.onMat?'now':fmt(mo.at)}</b> · mat ${mo.mat}${IBJJF&&mo.bout&&mo.bout.no?` · fight ${esc(mo.bout.no)}`:''} ${mo.onMat?`<span class="cue live">on the mat · ${esc(mo.live.clock)}</span>`:''}</div>
+  const rowHtml=mo=>`<div class="panel row ${mo.onMat?'now':''} ${isFollow(mo.a)||isFollow(mo.b)?'fol':''}"><div class="when">${IBJJF&&!mo.onMat&&mo.at.getTime()<Date.now()-60000?`<b class="due">due ${fmt(mo.at)}</b>`:`<b>${mo.onMat?'now':fmt(mo.at)}</b>`} · mat ${mo.mat}${IBJJF&&mo.bout&&mo.bout.no?` · fight ${esc(mo.bout.no)}`:''} ${mo.onMat?`<span class="cue live">on the mat · ${esc(mo.live.clock)}</span>`:''}</div>
       <div class="vs">${pName(mo.a,mo,0,{seed:false})}${pName(mo.b,mo,1,{seed:false})}</div><div class="rnd">${esc(mo.div.name)} · ${ROUND_SHORT[mo.rName]||mo.rName}</div></div>`;
   for(const f of fl){
     const q_=fold(f); const hit=x=>x&&x.name&&(fold(x.name).includes(q_)||fold(x.team).includes(q_));   // accents and case don't matter: "cassio" finds Cássio
@@ -620,13 +621,19 @@ function renderNext(){
       return; }
     h+=rowHtml(mo);
   });
+  if(shown.length>48) h+=`<div class="panel quiet">${(shown.length-48).toLocaleString()} more after ${fmt(shown[47].at)} · see brackets.</div>`;
   if(q.length) h+=`</div>`;
-  h+=`<div class="note">${IBJJF?'results, mats and times come from '+SOURCE.site+'. it has no live scoreboard, so a result shows up a few minutes after the fight. ':DEMO?'everything here is '+SOURCE.name+'. ':floOrder?'results and the running order come from FloArena. ':'results come from FloArena. today’s mats and times are our guess until FloArena posts the order. '}tap a name to copy it.</div>`;
+  h+=`<div class="note">${IBJJF?'results, mats and times come from '+SOURCE.site+'. it has no live scoreboard, so a result shows up a few minutes after the fight. ':DEMO?'everything here is '+SOURCE.name+'. ':floOrder?'results and the running order come from FloArena. ':'results come from FloArena. today’s mats and times are our guess until FloArena posts the order. '}tap a name to copy it. to find someone, type their name under settings → following.</div>`;
   return h;
 }
 function currentDiv(){
   const ds=divs(); if(!ds.length) return null;
-  return ds.find(x=>x.id===S.bracketDiv) || ds.find(d=>d.rounds.some(r=>r.bouts.some(b=>isFollow(b.a)||isFollow(b.b)))) || ds[0];
+  const saved=ds.find(x=>x.id===S.bracketDiv); if(saved) return saved;
+  // nothing picked yet: a followed fighter's next fight, else any division with a followed fighter; on an IBJJF event
+  // with no follows, the first fight still to come, not a division that finished two days ago (Lee, Dec 12)
+  const q=IBJJF?queue().list:[]; const mine=q.find(mo=>isFollow(mo.a)||isFollow(mo.b)); if(mine) return mine.div;
+  const fol=ds.find(d=>d.rounds.some(r=>r.bouts.some(b=>isFollow(b.a)||isFollow(b.b)))); if(fol) return fol;
+  const soon=q.find(mo=>mo.at.getTime()>Date.now()-3600e3); return soon ? soon.div : ds[0];
 }
 // a slot is "backfilled" when its fighter is not the winner of the bout that feeds it (e.g. reinstated after a double DQ)
 function backfilled(mo,s_){   // returns '' or a label like 'replacement after #39'

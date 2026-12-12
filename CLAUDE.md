@@ -144,7 +144,12 @@ at the source's time and mat, nothing projected, no intermission rule. `slot()` 
 `aWait`/`bWait` ("winner of mat 22 fight 36") instead of propagating names. There is no live
 mat feed (`liveState` `'none'`), so no mat cards. An undecided fight more than an hour past
 its time drops out of up next unless a followed fighter is in it (the site leaves fights that
-never ran undecided).
+never ran undecided). Four things Lee chose on Dec 12 after the spectator audit: a tile whose
+time has passed reads "due 11:49 am" in the warning colour (the source never says a fight has
+started); the list ends with "280 more after 5:00 pm · see brackets." when it is cut at 48;
+the note under next up says how to find someone (settings → following); and with no division
+picked, brackets opens on a followed fighter's next fight, else a followed fighter's division,
+else the first fight still to come (`currentDiv()`), not the first division in the list.
 
 *The direct read.* The synced file is minutes behind and some fights last one (Lee, Dec 11:
 five minutes "is not acceptable"), so the browser also reads bjjcompsystem.com itself
