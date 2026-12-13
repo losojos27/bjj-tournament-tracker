@@ -1,12 +1,8 @@
 name: sync results from IBJJF (bjjcompsystem.com)
 on:
-  # No-Gi Worlds 2026 runs Dec 10-12 in Las Vegas (UTC-8). GitHub honours a cron only loosely, so it fires every
-  # half hour inside the event's hours and each run loops for ~5.5 hours; the concurrency group keeps it to one
-  # loop at a time. These dates recur every year: remove the schedule once the event is over.
-  schedule:
-    - cron: '*/30 0-6 12 12 *'     # Friday evening in Las Vegas
-    - cron: '*/30 16-23 12 12 *'   # Saturday
-    - cron: '*/30 0-5 13 12 *'     # Saturday evening
+  # Manual only between events. For an event, add a schedule: block with crons inside its hours (GitHub honours
+  # a cron only loosely, so fire every half hour; each run loops ~5.5 hours and the concurrency group keeps it to
+  # one loop). Cron dates recur every year, so remove the block once the event is over.
   workflow_dispatch:
 permissions:
   contents: write
