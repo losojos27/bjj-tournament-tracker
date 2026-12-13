@@ -563,7 +563,9 @@ put IBJJF brackets back on ADCC's 92px rows and made their taller boxes overlap.
 ## Next (order agreed Sept 13–15; brought up to date Dec 13)
 
 The deadline is the IBJJF Austin Open in January 2027, where Lee expects to share the page with
-many parents. A WNO may happen before then, but it's one fight at a time and won't show the
+many parents. IBJJF events are a primary use of the app (Lee, Dec 13), for fighters and
+parents as much as spectators: the job is "where am I supposed to be, and when", which IBJJF's
+own pages make hard to find. Lee goes to the Austin Open twice a year. A WNO may happen before then, but it's one fight at a time and won't show the
 app's strengths. The tournament selector and the IBJJF adapter are built; what follows is what
 is left, in order, then the sync on Lambda.
 
