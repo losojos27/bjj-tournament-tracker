@@ -151,8 +151,8 @@ ok(load({hostname:'192.168.1.20',search:'?sim=1'}).SIM===true && load({hostname:
   ok(ib.pickByPart('weight','Heavy').id==='b', 'K: weight changed: same age, gender and belt');
   ok(ib.pickByPart('sex','Female').id==='c', 'K: gender changed: same age, belt and weight');
   ok(ib.pickByPart('age','Master 1').id==='d', 'K: age changed to one with no middleweight: gender and belt kept over weight');
-  ib.S.follow=['cassio','six blades'];
-  ok(ib.isFollow({name:'Cássio Felipe',team:'X'}) && ib.isFollow({name:'Someone',team:'Six Blades Jiu-Jitsu'}) && !ib.isFollow({name:'Someone',team:'X'}), 'K: a follow entry matches a name without its accents, or a team');
+  ib.S.follow=['andre','north shore'];
+  ok(ib.isFollow({name:'André Example',team:'X'}) && ib.isFollow({name:'Someone',team:'North Shore Jiu-Jitsu'}) && !ib.isFollow({name:'Someone',team:'X'}), 'K: a follow entry matches a name without its accents, or a team');
   ok(ib.pickByPart('belt','Brown').id==='e' && ib.pickByPart('belt','White')===null, 'K: the only brown division; a value no division has picks nothing');
   // a division of 32: two 16-slot brackets and a finals bracket, chosen by the fifth drop-down
   { const F=(n,nm)=>({n:'x/'+n,no:String(n),a:P(nm+'a',1,'T'),b:P(nm+'b',2,'T'),w:null,decided:false,mat:1,at:soon(n)});

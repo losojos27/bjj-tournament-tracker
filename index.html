@@ -580,7 +580,7 @@ function renderNext(){
   const rowHtml=mo=>`<div class="panel row ${mo.onMat?'now':''} ${isFollow(mo.a)||isFollow(mo.b)?'fol':''}"><div class="when">${IBJJF&&!mo.onMat&&mo.at.getTime()<Date.now()-60000?`<b class="due">due ${fmt(mo.at)}</b>`:`<b>${mo.onMat?'now':fmt(mo.at)}</b>`} · mat ${mo.mat}${IBJJF&&mo.bout&&mo.bout.no?` · fight ${esc(mo.bout.no)}`:''} ${mo.onMat?`<span class="cue live">on the mat · ${esc(mo.live.clock)}</span>`:''}</div>
       <div class="vs">${pName(mo.a,mo,0,{seed:false})}${pName(mo.b,mo,1,{seed:false})}</div><div class="rnd">${esc(mo.div.name)} · ${ROUND_SHORT[mo.rName]||mo.rName}</div></div>`;
   for(const f of fl){
-    const q_=fold(f); const hit=x=>x&&x.name&&(fold(x.name).includes(q_)||fold(x.team).includes(q_));   // accents and case don't matter: "cassio" finds Cássio
+    const q_=fold(f); const hit=x=>x&&x.name&&(fold(x.name).includes(q_)||fold(x.team).includes(q_));   // accents and case don't matter: "andre" finds André
     const mine=q.filter(x=>hit(x.a)||hit(x.b));
     if(mine.length){
       for(const mo of mine){ const me=hit(mo.a)?mo.a:mo.b, opp=me===mo.a?mo.b:mo.a; if(seen.has(me.name)) continue; seen.add(me.name);
