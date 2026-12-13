@@ -19,9 +19,9 @@ the link. The repo name is deliberately generic because it will cover more than 
 - Claude artifact snapshot (no live feeds, results as of last republish):
   https://claude.ai/code/artifact/78d4a9a4-2636-4548-9de6-b03be85ae72e
 
-**Status (Dec 12, 2026):** the event picker and the IBJJF adapter were built on Dec 11, during
-No-Gi Worlds (Dec 10–12), and are live. `ibjjf-sync.yml` still has a cron pinned to Dec 12–13
-UTC; removing it is the first item under "Next". The FloArena sync
+**Status (Dec 13, 2026):** the event picker and the IBJJF adapter were built on Dec 11, during
+No-Gi Worlds (Dec 10–12), and are live. Worlds is over (all 402 divisions done) and
+`ibjjf-sync.yml` is manual-only again. The FloArena sync
 cron is still commented out and `card-sync.yml` is manual-only; re-enable the cron in `sync.yml`
 before the next Flo event. What is left of the selector work is under "Next" at the end. Use
 the simulator (`node scripts/sim/server.mjs`, "Simulator" under Architecture) before and after
@@ -560,7 +560,7 @@ put IBJJF brackets back on ADCC's 92px rows and made their taller boxes overlap.
 - The Reset button uses a two-tap confirm because native `confirm()` is blocked in the
   artifact's sandboxed iframe.
 
-## Next (order agreed Sept 13–15; brought up to date Dec 12)
+## Next (order agreed Sept 13–15; brought up to date Dec 13)
 
 The deadline is the IBJJF Austin Open in January 2027, where Lee expects to share the page with
 many parents. A WNO may happen before then, but it's one fight at a time and won't show the
@@ -568,17 +568,30 @@ app's strengths. The tournament selector and the IBJJF adapter are built; what f
 is left, in order, then the sync on Lambda.
 
 **1. After No-Gi Worlds, before Austin.**
-1. Remove the `schedule:` block from `.github/workflows/ibjjf-sync.yml` once No-Gi Worlds'
-   last fights are over (Dec 12, Las Vegas): the dates recur every year.
-2. Run `/spectator-audit` on the IBJJF event; it has never been audited (Lee used it on his
-   phone and desktop on Dec 11–12). Open question from the build: whether a 1.5 MB results
-   file is acceptable on arena wifi or should be split by day.
-3. For the Austin Open: add its record (tournament id from the event's page on ibjjf.com), set
+1. Fix `scripts/sync-loop.sh` so it commits a new event's first results file: it never adds
+   an untracked file, so a new event's loop would run and push nothing (code review, Dec 12).
+   Do it while no loop is running; the loop resets to origin and rewrites its own script.
+2. Kilogram limits for a gi event: `classLine()` turns IBJJF's pounds into kilograms with a
+   rule that only fits no-gi limits (code review, Dec 12). Check against Austin's classes.
+3. The rest of the Dec 12 code review, none of it touched: a swipe back can leave the header
+   naming the wrong event (needs an iPhone); a Flo event with no `blocks` breaks `queue()`;
+   a bracket over 16 on a division-button event shows only part; over 24 divisions with
+   names that aren't IBJJF's shows no picker; an IBJJF "that's the event" can show while
+   fights remain; a bracket redrawn smaller stays frozen at its old zoom.
+4. The spectator audit ran on Worlds on Dec 12; four items were done (under "IBJJF events").
+   Left for Lee to choose, don't act unasked: a box with both fighters struck out and a
+   "winner of…" slot that never fills; a finished fight's time link reading like a replay;
+   "read just now" wording; "finals" and other unfamiliar terms; fights at the same mat and
+   time listed out of fight-number order; "nothing is typed in." in settings. Also seen: a
+   follow entry of a first name alone shows the first fighter in the data with that name on
+   the no-fight tile. Open from the build: whether a 1.5 MB results file is acceptable on
+   arena wifi or should be split by day.
+5. For the Austin Open: add its record (tournament id from the event's page on ibjjf.com), set
    the cron dates in `ibjjf-sync.yml`, run the sync a day early. IBJJF events are then
    configuration only. Not yet known: how fast a result reaches a bracket page, and whether
    there is any usable "on the mat now" signal (the order-of-fights page lists only fights
    still to come, with moving estimates).
-4. Before the next Flo event: add its record (no `blocks`, so it runs on Flo's published
+6. Before the next Flo event: add its record (no `blocks`, so it runs on Flo's published
    order) and run the sync a day early.
 
 **2. Hosting for scale** (Lee, Sept 15). Serving is not the constraint (GitHub Pages is a CDN,
